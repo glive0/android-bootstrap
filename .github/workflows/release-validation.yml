@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+      - "feature/OB-*"
 
 jobs:
   release-validation:
@@ -43,24 +47,76 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 1 \
             -dname "CN=OpalLive CI Smoke, OU=Bootstrap, O=OpalLive, C=US"
 
-      - name: Build R8 Release APK/AAB, releaseSmoke APK, and Kover XML
+      - name: Build R8 Release APK/AAB, releaseSmoke APK, releaseSmoke AndroidTest APK, and Kover XML
         env:
           CI_SMOKE_KEYSTORE: /tmp/ci-smoke/ci-smoke.p12
           CI_SMOKE_STORE_PASSWORD: ci-smoke-pass
           CI_SMOKE_KEY_ALIAS: ci-smoke
           CI_SMOKE_KEY_PASSWORD: ci-smoke-pass
+          OPAL_TEST_BUILD_TYPE: releaseSmoke
         run: >
           ./gradlew --dependency-verification=strict
           :app:assembleRelease
           :app:bundleRelease
           :app:assembleReleaseSmoke
+          :app:assembleReleaseSmokeAndroidTest
           :app:koverXmlReport
 
-      - name: Verify SHA-256 checksums of release artifacts
+      - name: Record pre-instrumentation SHA-256 checksums
         run: |
           sha256sum app/build/outputs/apk/release/*.apk \
             app/build/outputs/bundle/release/*.aab \
-            app/build/outputs/apk/releaseSmoke/*.apk
+            app/build/outputs/apk/releaseSmoke/*.apk | tee /tmp/release-artifacts.sha256
+          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk > /tmp/release-smoke-pre.sha256
+
+      - name: Run ReleaseSmokeTest on R8 releaseSmoke APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk
+            adb install -r app/build/outputs/apk/androidTest/releaseSmoke/app-releaseSmoke-androidTest.apk
+            OUTPUT=$(adb shell am instrument -w -e class com.opallive.app.qa.ReleaseSmokeTest com.opallive.app.test/androidx.test.runner.AndroidJUnitRunner)
+            echo "$OUTPUT"
+            if ! echo "$OUTPUT" | grep -q "OK ("; then
+              echo "ReleaseSmokeTest instrumentation failed!"
+              exit 1
+            fi
+
+      - name: Verify releaseSmoke APK SHA-256 unchanged after instrumentation
+        run: |
+          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk > /tmp/release-smoke-post.sha256
+          if ! diff -u /tmp/release-smoke-pre.sha256 /tmp/release-smoke-post.sha256; then
+            echo "SHA-256 mismatch for app-releaseSmoke.apk!"
+            exit 1
+          fi
+
+      - name: Upload Release APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload Release AAB
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-aab
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+      - name: Upload Release Smoke APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-smoke-apk
+          path: app/build/outputs/apk/releaseSmoke/*.apk
+          if-no-files-found: error
 
       - name: Upload Kover XML report
         if: always()
@@ -68,4 +124,4 @@ jobs:
         with:
           name: kover-report
           path: app/build/reports/kover/report.xml
-          if-no-files-found: ignore
+          if-no-files-found: error

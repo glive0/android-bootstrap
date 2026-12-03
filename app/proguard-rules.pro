@@ -17,3 +17,8 @@
 -keep class * extends androidx.lifecycle.ViewModel {
     <init>(...);
 }
+
+# Keep AndroidX Tracing and Kotlin stdlib helpers used by AndroidJUnitRunner in R8 smoke instrumentation
+-keep class androidx.tracing.Trace { *; }
+-keep class kotlin.LazyKt { *; }
+-keep class kotlin.jvm.internal.Lambda { <init>(int); }
