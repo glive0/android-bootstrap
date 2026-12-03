@@ -97,8 +97,8 @@ jobs:
           approval_outcome = "${{ steps.dec10.outcome }}"
           approved = "${{ steps.dec10.outputs.dark_approved }}" == "true"
           run_outcome = "${{ steps.matrix.outcome }}"
-          counts = {"Light": {"passed": 0, "failed": 0, "executed": 0},
-                    "Dark": {"passed": 0, "failed": 0, "executed": 0}}
+          counts = {"Light": {"passed": 0, "failed": 0, "skipped": 0, "executed": 0},
+                    "Dark": {"passed": 0, "failed": 0, "skipped": 0, "executed": 0}}
           files = glob.glob("app/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True)
           for filename in files:
               try:
@@ -114,10 +114,13 @@ jobs:
                       theme = "Dark" if "_Dark_fs" in name else "Light" if "_Light_fs" in name else None
                       if theme is None:
                           continue
-                      counts[theme]["executed"] += 1
-                      if any(child.tag in {"failure", "error", "skipped"} for child in case):
+                      if any(child.tag in {"failure", "error"} for child in case):
+                          counts[theme]["executed"] += 1
                           counts[theme]["failed"] += 1
+                      elif any(child.tag == "skipped" for child in case):
+                          counts[theme]["skipped"] += 1
                       else:
+                          counts[theme]["executed"] += 1
                           counts[theme]["passed"] += 1
 
           expected = {"Light": 30, "Dark": 30 if approved else 0}
@@ -125,24 +128,30 @@ jobs:
           if approval_outcome != "success":
               light_status = "NOT_RUN_APPROVAL_RECORD_INVALID"
               dark_status = "APPROVAL_RECORD_INVALID"
-          elif light["executed"] == 0:
-              light_status = "NOT_RUN_INFRA_FAILURE"
-          elif light["passed"] == expected["Light"] and light["failed"] == 0:
-              light_status = "LIGHT_PASSED"
-          else:
+          elif light["failed"] > 0:
               light_status = "LIGHT_FAILED"
+          elif (light["passed"] == expected["Light"] and light["failed"] == 0
+                and light["skipped"] == 0 and light["executed"] == expected["Light"]):
+              light_status = "LIGHT_PASSED"
+          elif light["executed"] == 0 and run_outcome != "success":
+              light_status = "NOT_RUN_INFRA_FAILURE"
+          else:
+              light_status = "LIGHT_INCOMPLETE"
 
           dark = counts["Dark"]
           if approval_outcome != "success":
               dark_status = "APPROVAL_RECORD_INVALID"
           elif not approved:
               dark_status = "DARK_SKIPPED_APPROVAL_PENDING"
-          elif dark["executed"] == 0:
-              dark_status = "NOT_RUN_INFRA_FAILURE"
-          elif dark["passed"] == expected["Dark"] and dark["failed"] == 0:
-              dark_status = "DARK_PASSED"
-          else:
+          elif dark["failed"] > 0:
               dark_status = "DARK_FAILED"
+          elif (dark["passed"] == expected["Dark"] and dark["failed"] == 0
+                and dark["skipped"] == 0 and dark["executed"] == expected["Dark"]):
+              dark_status = "DARK_PASSED"
+          elif dark["executed"] == 0 and run_outcome != "success":
+              dark_status = "NOT_RUN_INFRA_FAILURE"
+          else:
+              dark_status = "DARK_INCOMPLETE"
 
           out = pathlib.Path("build/reports/instrumentation-status")
           out.mkdir(parents=True, exist_ok=True)
