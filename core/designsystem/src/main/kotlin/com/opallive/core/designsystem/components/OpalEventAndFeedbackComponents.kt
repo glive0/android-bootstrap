@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -231,6 +232,7 @@ fun FilterChipRow(
                         .clip(pillShape)
                         .background(bgColor)
                         .border(borderWidth, borderColor, pillShape)
+                        .focusable(interactionSource = interactionSource)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,

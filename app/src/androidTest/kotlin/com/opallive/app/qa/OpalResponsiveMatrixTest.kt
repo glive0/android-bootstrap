@@ -5,15 +5,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.opallive.app.feature.event.EventScreen
 import com.opallive.app.feature.event.EventUiState
 import com.opallive.app.feature.event.LocalEventRepository
@@ -25,6 +34,7 @@ import com.opallive.app.navigation.OpalAppShell
 import com.opallive.app.navigation.OpalWindowSize
 import com.opallive.core.designsystem.theme.OpalTheme
 import com.opallive.core.model.EventFilter
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -191,21 +201,90 @@ class OpalResponsiveMatrixTest(
 
         // Verify screen content & interactive touch targets
         composeRule.onNodeWithTag(case.screen.expectedTag).assertIsDisplayed()
+        assertWithinViewport(case.screen.expectedTag)
+        if (case.screen.isSecondary) {
+            assertTouchTarget("secondary_top_bar_back_button")
+            composeRule
+                .onNodeWithTag("secondary_top_bar_back_button")
+                .assert(hasContentDescription("Navigate back"))
+        } else {
+            assertTouchTarget("top_bar_notifications_button")
+            assertTouchTarget("top_bar_chat_button")
+            composeRule.onNodeWithTag("top_bar_notifications_button").assert(hasContentDescription("Notifications"))
+            composeRule.onNodeWithTag("top_bar_chat_button").assert(hasContentDescription("Chat"))
+        }
         when (case.screen) {
             MatrixScreen.EVENT_CASE_1 -> {
-                composeRule.onNodeWithTag("event_create_button").assertHeightIsAtLeast(48.dp)
-                composeRule.onNodeWithTag("hero_start_free_test_cta").assertHeightIsAtLeast(48.dp)
+                assertTouchTarget("event_create_button")
+                assertTouchTarget("hero_start_free_test_cta")
+                assertNoOverlap("event_create_button", "hero_start_free_test_cta")
             }
             MatrixScreen.EVENT_CASE_2 -> {
-                composeRule.onNodeWithTag("event_create_button").assertHeightIsAtLeast(48.dp)
-                composeRule.onNodeWithTag("practice_live_cta").assertHeightIsAtLeast(48.dp)
-                composeRule.onNodeWithTag("filter_chip_ALL").assertHeightIsAtLeast(48.dp)
+                assertTouchTarget("event_create_button")
+                assertTouchTarget("practice_live_cta")
+                assertTouchTarget("filter_chip_ALL")
+                assertMinimumGap("filter_chip_ALL", "filter_chip_UPCOMING", 8.dp)
+                composeRule
+                    .onNodeWithTag("filter_chip_ALL")
+                    .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus))
+                    .performSemanticsAction(SemanticsActions.RequestFocus)
+                    .assertIsFocused()
+                composeRule
+                    .onNodeWithTag("status_badge_live")
+                    .assertIsDisplayed()
+                    .assert(hasContentDescription("Live event"))
+                composeRule.onNodeWithTag("event_card_overflow_button").performScrollTo()
+                assertTouchTarget("event_card_overflow_button")
             }
             MatrixScreen.LIBRARY -> composeRule.onNodeWithTag("library_empty_icon").assertIsDisplayed()
             MatrixScreen.PROFILE -> composeRule.onNodeWithTag("profile_empty_icon").assertIsDisplayed()
             MatrixScreen.NOTIFICATIONS -> composeRule.onNodeWithTag("notifications_empty_icon").assertIsDisplayed()
             MatrixScreen.CHAT -> composeRule.onNodeWithTag("chat_empty_icon").assertIsDisplayed()
         }
+    }
+
+    private fun assertTouchTarget(tag: String) {
+        val node = composeRule.onNodeWithTag(tag).assert(hasClickAction()).fetchSemanticsNode()
+        val bounds = node.boundsInRoot
+        val minimumPx = with(composeRule.density) { 48.dp.toPx() }
+        assertTrue("$tag width is below 48dp: ${bounds.width}", bounds.width >= minimumPx)
+        assertTrue("$tag height is below 48dp: ${bounds.height}", bounds.height >= minimumPx)
+        assertWithinViewport(tag)
+    }
+
+    private fun assertWithinViewport(tag: String) {
+        val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val widthPx = with(composeRule.density) { case.widthDp.toPx() }
+        val heightPx = with(composeRule.density) { case.heightDp.toPx() }
+        assertTrue("$tag is clipped on the left", bounds.left >= 0f)
+        assertTrue("$tag is clipped on the top", bounds.top >= 0f)
+        assertTrue("$tag is clipped on the right: ${bounds.right} > $widthPx", bounds.right <= widthPx)
+        assertTrue("$tag is clipped on the bottom: ${bounds.bottom} > $heightPx", bounds.bottom <= heightPx)
+    }
+
+    private fun assertNoOverlap(
+        firstTag: String,
+        secondTag: String,
+    ) {
+        val first = composeRule.onNodeWithTag(firstTag).fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag(secondTag).fetchSemanticsNode().boundsInRoot
+        assertTrue("$firstTag overlaps $secondTag", !first.overlaps(second))
+    }
+
+    private fun assertMinimumGap(
+        firstTag: String,
+        secondTag: String,
+        minimum: Dp,
+    ) {
+        val first = composeRule.onNodeWithTag(firstTag).fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag(secondTag).fetchSemanticsNode().boundsInRoot
+        val horizontalGap = maxOf(second.left - first.right, first.left - second.right)
+        val verticalGap = maxOf(second.top - first.bottom, first.top - second.bottom)
+        val minimumPx = with(composeRule.density) { minimum.toPx() }
+        assertTrue(
+            "$firstTag and $secondTag have less than $minimum dp clearance",
+            horizontalGap >= minimumPx || verticalGap >= minimumPx,
+        )
     }
 
     companion object {
@@ -219,7 +298,9 @@ class OpalResponsiveMatrixTest(
                     Triple(1024.dp, 768.dp, OpalWindowSize.EXPANDED),
                 )
             val largeFontScales = listOf(1.3f, 1.5f)
-            val themes = listOf(false, true)
+            val includeDark =
+                InstrumentationRegistry.getArguments().getString("includeDark")?.toBooleanStrictOrNull() ?: true
+            val themes = if (includeDark) listOf(false, true) else listOf(false)
 
             val baseline36 =
                 MatrixScreen.entries.flatMap { screen ->

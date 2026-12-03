@@ -17,7 +17,7 @@ concurrency:
 jobs:
   instrumentation:
     name: API 36 Emulator Instrumentation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,14 +25,43 @@ jobs:
       - name: Validate DEC-10 Dark Theme approval record
         id: dec10
         run: |
-          python3 - <<'EOF'
-          import json, pathlib, sys
-          data = json.loads(pathlib.Path("config/approvals/dec-10-dark-theme.json").read_text())
-          if data.get("decisionId") != "DEC-10" or data.get("status") != "Approved":
-              print("DEC-10 approval record invalid:", data)
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+          import sys
+
+          path = pathlib.Path("config/approvals/dec-10-dark-theme.json")
+          required = {
+              "decisionId", "title", "status", "approvedBy", "approvedDate",
+              "confluencePageId", "penpotBoardId",
+          }
+          try:
+              record = json.loads(path.read_text(encoding="utf-8"))
+              missing = sorted(required - record.keys())
+              if missing:
+                  raise ValueError(f"missing fields: {', '.join(missing)}")
+              if record["decisionId"] != "DEC-10" or not record["title"].strip():
+                  raise ValueError("decision identity/title is invalid")
+              if record["status"] not in {"Approved", "Deferred", "Pending"}:
+                  raise ValueError("status must be Approved, Deferred, or Pending")
+              if record["approvedBy"] != "Product Owner":
+                  raise ValueError("approval authority must be Product Owner")
+              datetime.date.fromisoformat(record["approvedDate"])
+              if record["confluencePageId"] != "2261022":
+                  raise ValueError("unexpected Confluence decision-register page")
+              if record["penpotBoardId"] != "cf18704b-c62c-809f-8009-0a94a082ea75":
+                  raise ValueError("unexpected approved Penpot board")
+          except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+              print(f"APPROVAL_RECORD_INVALID: {exc}", file=sys.stderr)
               sys.exit(1)
-          print("DEC-10 verified Approved:", data)
-          EOF
+
+          approved = record["status"] == "Approved"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"dark_approved={'true' if approved else 'false'}\n")
+          print(f"DEC-10 record valid; Dark tests enabled: {approved}")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -44,6 +73,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run instrumentation tests on API 36 emulator
+        id: matrix
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -51,18 +81,90 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: true
-          script: ./gradlew --dependency-verification=strict connectedDebugAndroidTest
+          script: ./gradlew --dependency-verification=strict -Pandroid.testInstrumentationRunnerArguments.includeDark=${{ steps.dec10.outputs.dark_approved }} connectedDebugAndroidTest
 
       - name: Generate Light and Dark status JSONs
         if: always()
         run: |
-          mkdir -p build/reports/instrumentation-status
-          cat <<'EOF' > build/reports/instrumentation-status/light-status.json
-          {"theme":"Light","status":"${{ job.status }}","matrixCases":30}
-          EOF
-          cat <<'EOF' > build/reports/instrumentation-status/dark-status.json
-          {"theme":"Dark","dec10Status":"Approved","status":"${{ job.status }}","matrixCases":30}
-          EOF
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import pathlib
+          import sys
+          import xml.etree.ElementTree as ET
+
+          approval_outcome = "${{ steps.dec10.outcome }}"
+          approved = "${{ steps.dec10.outputs.dark_approved }}" == "true"
+          run_outcome = "${{ steps.matrix.outcome }}"
+          counts = {"Light": {"passed": 0, "failed": 0, "executed": 0},
+                    "Dark": {"passed": 0, "failed": 0, "executed": 0}}
+          files = glob.glob("app/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True)
+          for filename in files:
+              try:
+                  root = ET.parse(filename).getroot()
+              except ET.ParseError:
+                  continue
+              suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+              for suite in suites:
+                  if "OpalResponsiveMatrixTest" not in suite.attrib.get("name", ""):
+                      continue
+                  for case in suite.iter("testcase"):
+                      name = case.attrib.get("name", "")
+                      theme = "Dark" if "_Dark_fs" in name else "Light" if "_Light_fs" in name else None
+                      if theme is None:
+                          continue
+                      counts[theme]["executed"] += 1
+                      if any(child.tag in {"failure", "error", "skipped"} for child in case):
+                          counts[theme]["failed"] += 1
+                      else:
+                          counts[theme]["passed"] += 1
+
+          expected = {"Light": 30, "Dark": 30 if approved else 0}
+          light = counts["Light"]
+          if approval_outcome != "success":
+              light_status = "NOT_RUN_APPROVAL_RECORD_INVALID"
+              dark_status = "APPROVAL_RECORD_INVALID"
+          elif light["executed"] == 0:
+              light_status = "NOT_RUN_INFRA_FAILURE"
+          elif light["passed"] == expected["Light"] and light["failed"] == 0:
+              light_status = "LIGHT_PASSED"
+          else:
+              light_status = "LIGHT_FAILED"
+
+          dark = counts["Dark"]
+          if approval_outcome != "success":
+              dark_status = "APPROVAL_RECORD_INVALID"
+          elif not approved:
+              dark_status = "DARK_SKIPPED_APPROVAL_PENDING"
+          elif dark["executed"] == 0:
+              dark_status = "NOT_RUN_INFRA_FAILURE"
+          elif dark["passed"] == expected["Dark"] and dark["failed"] == 0:
+              dark_status = "DARK_PASSED"
+          else:
+              dark_status = "DARK_FAILED"
+
+          out = pathlib.Path("build/reports/instrumentation-status")
+          out.mkdir(parents=True, exist_ok=True)
+          (out / "light-theme-status.json").write_text(json.dumps({
+              "theme": "Light", "status": light_status, "expected": expected["Light"], **light
+          }, indent=2) + "\n", encoding="utf-8")
+          (out / "dark-theme-status.json").write_text(json.dumps({
+              "theme": "Dark", "approvalStatus": "Approved" if approved else "Pending",
+              "status": dark_status, "expected": expected["Dark"], **dark
+          }, indent=2) + "\n", encoding="utf-8")
+          print(f"Light: {light_status} {light}")
+          print(f"Dark: {dark_status} {dark}")
+          if run_outcome == "success" and (
+              light_status != "LIGHT_PASSED"
+              or dark_status not in {"DARK_PASSED", "DARK_SKIPPED_APPROVAL_PENDING"}
+          ):
+              sys.exit("Theme-specific test status does not satisfy the expected case counts.")
+          PY
+
+          if [ "${{ steps.matrix.outcome }}" != "success" ]; then
+            echo "Instrumentation run failed or emulator did not boot. See per-theme status artifacts."
+          fi
 
       - name: Upload instrumentation reports and status JSONs
         if: always()
@@ -71,5 +173,7 @@ jobs:
           name: instrumentation-reports
           path: |
             **/build/reports/androidTests/connected/**
+            **/build/outputs/androidTest-results/connected/**
+            **/build/outputs/screenshots/**
             build/reports/instrumentation-status/*.json
-          if-no-files-found: ignore
+          if-no-files-found: warn
