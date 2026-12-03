@@ -94,4 +94,10 @@ class EventViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun `manifest declares zero INTERNET permission for Bootstrap no-network guarantee`() {
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        assertFalse(manifest.contains("android.permission.INTERNET"))
+    }
 }
