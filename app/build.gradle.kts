@@ -60,7 +60,11 @@ dependencies {
     implementation(libs.activity.compose)
 
     implementation(libs.hilt.android)
+    implementation(libs.lifecycle.process)
+    implementation(libs.coroutines.android)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.turbine)
 }
