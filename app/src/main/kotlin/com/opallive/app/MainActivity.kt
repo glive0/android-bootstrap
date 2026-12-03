@@ -4,18 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import com.opallive.app.navigation.OpalAppShell
 import com.opallive.core.designsystem.theme.OpalTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Minimal bootstrap entry activity for OB-101 / OB-201 verification.
+ * Main entry activity hosting the adaptive [OpalAppShell] (OB-301).
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -24,17 +18,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OpalTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .safeDrawingPadding(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(text = "OpalLive Bootstrap")
-                    }
-                }
+                OpalAppShell()
             }
         }
     }

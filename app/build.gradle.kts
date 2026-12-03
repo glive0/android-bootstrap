@@ -57,7 +57,10 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.material3)
+    implementation(libs.material3.adaptive)
     implementation(libs.activity.compose)
+    implementation(libs.navigation.compose)
+    implementation(libs.serialization.json)
 
     implementation(libs.hilt.android)
     implementation(libs.lifecycle.process)
@@ -67,4 +70,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.turbine)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.navigation.testing)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
