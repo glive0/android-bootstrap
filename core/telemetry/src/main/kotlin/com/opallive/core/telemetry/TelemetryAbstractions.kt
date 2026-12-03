@@ -47,9 +47,11 @@ class OpalLogger(
         message: String,
         exceptionType: String?,
     ) {
-        val redacted = SensitiveDataRedactor.redact(message)
-        buffer.record(level = level, tag = tag, message = redacted, exceptionType = exceptionType)
-        sink.write(level = level, tag = tag, redactedMessage = redacted, exceptionType = exceptionType)
+        val redactedTag = SensitiveDataRedactor.redact(tag)
+        val redactedMessage = SensitiveDataRedactor.redact(message)
+        val redactedEx = exceptionType?.let { SensitiveDataRedactor.redact(it) }
+        buffer.record(level = level, tag = redactedTag, message = redactedMessage, exceptionType = redactedEx)
+        sink.write(level = level, tag = redactedTag, redactedMessage = redactedMessage, exceptionType = redactedEx)
     }
 }
 
@@ -78,10 +80,15 @@ interface CrashReporter {
 }
 
 class LocalCrashReporter(
-    private val logger: OpalLogger,
+    private val buffer: DiagnosticBuffer,
 ) : CrashReporter {
     override fun recordFatalExceptionType(exceptionClassName: String) {
-        logger.error("CrashReporter", "Uncaught fatal exception", null)
+        buffer.record(
+            level = DiagnosticLevel.ERROR,
+            tag = "CrashReporter",
+            message = "Uncaught fatal exception",
+            exceptionType = exceptionClassName,
+        )
     }
 }
 

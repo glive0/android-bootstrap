@@ -6,10 +6,10 @@ import org.junit.Test
 
 class SensitiveDataRedactorTest {
     @Test
-    fun `redacts all five secret categories before buffer and sink output`() {
+    fun `redacts all five secret categories in message and tag before buffer and sink output`() {
         val buffer = DiagnosticBuffer()
         val sinkOutputs = mutableListOf<String>()
-        val logger = OpalLogger(buffer) { _, _, msg, _ -> sinkOutputs += msg }
+        val logger = OpalLogger(buffer) { _, tag, msg, _ -> sinkOutputs += "$tag|$msg" }
 
         val samples =
             listOf(
@@ -21,7 +21,7 @@ class SensitiveDataRedactorTest {
             )
 
         samples.forEach { (raw, secret) ->
-            logger.info("Test", raw)
+            logger.info("Tag-$raw", raw)
             assertFalse("Secret leaked to sink: $secret", sinkOutputs.last().contains(secret))
             assertTrue(sinkOutputs.last().contains("[REDACTED]"))
         }

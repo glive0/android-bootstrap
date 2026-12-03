@@ -33,4 +33,34 @@ class CrashReporterTest {
             Thread.setDefaultUncaughtExceptionHandler(original)
         }
     }
+
+    @Test
+    fun `uncaught handler handles null previous handler without throwing`() {
+        val original = Thread.getDefaultUncaughtExceptionHandler()
+        try {
+            Thread.setDefaultUncaughtExceptionHandler(null)
+            val buffer = DiagnosticBuffer()
+            val installed = SafeUncaughtExceptionHandler.installOnce(buffer)
+
+            installed.uncaughtException(Thread.currentThread(), RuntimeException("boom"))
+
+            val record = buffer.snapshot().single()
+            assertEquals("java.lang.RuntimeException", record.exceptionType)
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(original)
+        }
+    }
+
+    @Test
+    fun `local crash reporter records provided exception class name`() {
+        val buffer = DiagnosticBuffer()
+        val reporter: CrashReporter = LocalCrashReporter(buffer)
+
+        reporter.recordFatalExceptionType("com.opallive.TestFatalCrash")
+
+        val record = buffer.snapshot().single()
+        assertEquals(DiagnosticLevel.ERROR, record.level)
+        assertEquals("CrashReporter", record.tag)
+        assertEquals("com.opallive.TestFatalCrash", record.exceptionType)
+    }
 }

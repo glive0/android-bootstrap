@@ -43,10 +43,13 @@ class DiagnosticBuffer(
         timestamp: Instant = Instant.now(),
     ): Boolean {
         val formattedTime = ISO_MILLIS.format(timestamp.atOffset(ZoneOffset.UTC))
-        val boundedTag = truncateUtf8ByCodePoints(tag, MAX_FIELD_BYTES)
-        val boundedEx = exceptionType?.let { truncateUtf8ByCodePoints(it, MAX_FIELD_BYTES) }
+        val redactedTag = SensitiveDataRedactor.redact(tag)
+        val redactedMessage = SensitiveDataRedactor.redact(message)
+        val redactedEx = exceptionType?.let { SensitiveDataRedactor.redact(it) }
+        val boundedTag = truncateUtf8ByCodePoints(redactedTag, MAX_FIELD_BYTES)
+        val boundedEx = redactedEx?.let { truncateUtf8ByCodePoints(it, MAX_FIELD_BYTES) }
         val encoded =
-            encodeBounded(formattedTime, level, boundedTag, message, boundedEx) ?: run {
+            encodeBounded(formattedTime, level, boundedTag, redactedMessage, boundedEx) ?: run {
                 synchronized(lock) { rejectedCount++ }
                 return false
             }
