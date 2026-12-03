@@ -7,5 +7,6 @@ repositories {
 }
 
 dependencies {
+    testImplementation(gradleTestKit())
     testImplementation("junit:junit:4.13.2")
 }

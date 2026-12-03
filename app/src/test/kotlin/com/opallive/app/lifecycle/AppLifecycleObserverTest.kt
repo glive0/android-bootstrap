@@ -5,9 +5,11 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import app.cash.turbine.test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,23 +17,33 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppLifecycleObserverTest {
     @Test
-    fun `observer emits foreground and background transitions on process start and stop`() =
+    fun `observer registration drives foreground and background transitions via LifecycleRegistry without blocking`() =
         runTest {
-            val appScope = TestScope(testScheduler)
+            val appScope = TestScope(StandardTestDispatcher(testScheduler))
             val observer = AppLifecycleObserver(appScope)
+            lateinit var registry: LifecycleRegistry
             val owner =
                 object : LifecycleOwner {
-                    override val lifecycle: Lifecycle = LifecycleRegistry.createUnsafe(this)
+                    override val lifecycle: Lifecycle
+                        get() = registry
                 }
+            registry = LifecycleRegistry.createUnsafe(owner)
+
+            registry.addObserver(observer)
+            assertEquals(1, registry.observerCount)
 
             observer.isInForeground.test {
                 assertFalse(awaitItem())
 
-                observer.onStart(owner)
+                // Drive ON_START through LifecycleRegistry; state updates asynchronously on appScope
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+                assertFalse(observer.isInForeground.value)
                 appScope.advanceUntilIdle()
                 assertTrue(awaitItem())
 
-                observer.onStop(owner)
+                // Drive ON_STOP through LifecycleRegistry; state updates asynchronously on appScope
+                registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+                assertTrue(observer.isInForeground.value)
                 appScope.advanceUntilIdle()
                 assertFalse(awaitItem())
 

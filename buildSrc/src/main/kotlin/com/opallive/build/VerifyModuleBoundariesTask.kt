@@ -12,65 +12,106 @@ import java.io.File
  */
 abstract class VerifyModuleBoundariesTask : DefaultTask() {
 
+    private val skippedOptionalConfigurations = setOf(
+        "androidApis",
+    )
+
+    private fun isInternalBuildOutputConfiguration(configName: String): Boolean =
+        configName.startsWith("hiltCompileOnly") || configName.startsWith("hiltAggregateDeps")
+
     @TaskAction
     fun verify() {
         val violations = mutableListOf<String>()
+        val sub = project
+        val modulePath = sub.path
+        val projectDeps = mutableSetOf<String>()
 
-        project.subprojects.filter { it.childProjects.isEmpty() }.forEach { sub ->
-            val modulePath = sub.path
-            val projectDeps = mutableSetOf<String>()
+        sub.configurations.filter { it.isCanBeResolved }.forEach { config ->
+            config.allDependencies.withType(ProjectDependency::class.java).forEach { dep ->
+                if (dep.path != modulePath) {
+                    projectDeps += dep.path
+                }
+            }
+            if (config.name in skippedOptionalConfigurations) {
+                return@forEach
+            }
 
-            sub.configurations.filter { it.isCanBeResolved }.forEach { config ->
-                config.allDependencies.withType(ProjectDependency::class.java).forEach { dep ->
-                    if (dep.path != modulePath) {
-                        projectDeps += dep.path
+            val allComponents =
+                try {
+                    config.incoming.resolutionResult.allComponents
+                } catch (e: Exception) {
+                    throw GradleException(
+                        "[$modulePath:${config.name}] Failed to resolve dependency graph: ${e.message}",
+                        e,
+                    )
+                }
+
+            allComponents.forEach { comp ->
+                val id = comp.id
+                if (id is ModuleComponentIdentifier) {
+                    BoundaryVerifier.checkCoordinate(id.group, id.module)?.let {
+                        violations += "[$modulePath:${config.name}] $it"
                     }
                 }
-                runCatching {
-                    config.incoming.resolutionResult.allComponents.forEach { comp ->
-                        val id = comp.id
-                        if (id is ModuleComponentIdentifier) {
-                            BoundaryVerifier.checkCoordinate(id.group, id.module)?.let {
-                                violations += "[$modulePath:${config.name}] $it"
-                            }
+            }
+
+            if (isInternalBuildOutputConfiguration(config.name)) {
+                return@forEach
+            }
+
+            val resolvedFiles =
+                try {
+                    config.incoming.artifactView {
+                        componentFilter { it is ModuleComponentIdentifier }
+                    }.files.files
+                } catch (e: Exception) {
+                    throw GradleException(
+                        "[$modulePath:${config.name}] Failed to resolve artifact files: ${e.message}",
+                        e,
+                    )
+                }
+
+            resolvedFiles
+                .filter { it.name != "android.jar" }
+                .forEach { file ->
+                    val archiveViolations =
+                        try {
+                            BoundaryVerifier.checkArtifactArchive(file)
+                        } catch (e: Exception) {
+                            throw GradleException(
+                                "[$modulePath:${config.name}] Failed to inspect artifact archive '${file.name}': ${e.message}",
+                                e,
+                            )
                         }
-                    }
-                    if (config.name != "androidApis") {
-                        config.incoming.artifactView { lenient(true) }.files.files
-                            .filter { it.name != "android.jar" }
-                            .forEach { file ->
-                                BoundaryVerifier.checkArtifactArchive(file).forEach {
-                                    violations += "[$modulePath:${config.name}] $it"
-                                }
-                            }
+                    archiveViolations.forEach {
+                        violations += "[$modulePath:${config.name}] $it"
                     }
                 }
-            }
+        }
 
-            violations += BoundaryVerifier.verifyProjectEdges(modulePath, projectDeps)
+        violations += BoundaryVerifier.verifyProjectEdges(modulePath, projectDeps)
 
-            val mainSrcDir = File(sub.projectDir, "src/main")
-            if (mainSrcDir.exists()) {
-                mainSrcDir.walkTopDown().filter { it.isFile }.forEach { file ->
-                    if (file.extension.equals("kt", true) || file.extension.equals("java", true)) {
-                        violations += BoundaryVerifier.checkSourceFile(file, file.readText())
-                            .map { "[$modulePath] $it" }
-                    } else if (file.name == "AndroidManifest.xml") {
-                        violations += BoundaryVerifier.checkManifestXml(file)
-                            .map { "[$modulePath] $it" }
-                    }
+        val mainSrcDir = File(sub.projectDir, "src/main")
+        if (mainSrcDir.exists()) {
+            mainSrcDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                if (file.extension.equals("kt", true) || file.extension.equals("java", true)) {
+                    violations += BoundaryVerifier.checkSourceFile(file, file.readText())
+                        .map { "[$modulePath] $it" }
+                } else if (file.name == "AndroidManifest.xml") {
+                    violations += BoundaryVerifier.checkManifestXml(file)
+                        .map { "[$modulePath] $it" }
                 }
             }
+        }
 
-            val mergedManifestDir = File(sub.layout.buildDirectory.asFile.get(), "intermediates/merged_manifest")
-            if (mergedManifestDir.exists()) {
-                mergedManifestDir.walkTopDown()
-                    .filter { it.isFile && it.name == "AndroidManifest.xml" }
-                    .forEach { mf ->
-                        violations += BoundaryVerifier.checkManifestXml(mf)
-                            .map { "[$modulePath:mergedManifest] $it" }
-                    }
-            }
+        val mergedManifestDir = File(sub.layout.buildDirectory.asFile.get(), "intermediates/merged_manifest")
+        if (mergedManifestDir.exists()) {
+            mergedManifestDir.walkTopDown()
+                .filter { it.isFile && it.name == "AndroidManifest.xml" }
+                .forEach { mf ->
+                    violations += BoundaryVerifier.checkManifestXml(mf)
+                        .map { "[$modulePath:mergedManifest] $it" }
+                }
         }
 
         if (violations.isNotEmpty()) {
