@@ -7,15 +7,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.opallive.core.designsystem.theme.OpalTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Minimal bootstrap entry activity for OB-101 toolchain and DI graph verification.
+ * Minimal bootstrap entry activity for OB-101 / OB-201 verification.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            OpalTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Box(
                         modifier =
