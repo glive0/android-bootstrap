@@ -5,21 +5,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import com.opallive.core.designsystem.components.EmptyStateCard
 import com.opallive.core.designsystem.components.EventListCard
@@ -43,6 +51,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 class OpalComponentsUiTest {
     @get:Rule
@@ -401,5 +412,95 @@ class OpalComponentsUiTest {
         composeRule.onNodeWithTag("empty_state_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("floating_pill_nav").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("opal_navigation_rail").performScrollTo().assertIsDisplayed()
+
+        // Verify normal, disabled, pressed, and focusable states on Dark interactive controls
+        val focusableMatcher = SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus)
+        val pxPerDp = composeRule.density.density
+        composeRule
+            .onNodeWithTag("filter_chip_all")
+            .performScrollTo()
+            .assertIsEnabled()
+            .assert(focusableMatcher)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .assertIsFocused()
+        val focusedChipPixels = composeRule.onNodeWithTag("filter_chip_all").captureToImage().toPixelMap()
+        assertEquals(
+            com.opallive.core.designsystem.theme.OpalDarkColors.AmethystFocus,
+            focusedChipPixels[0, focusedChipPixels.height / 2],
+        )
+        assertEquals(
+            com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary,
+            focusedChipPixels[(4.dp.value * pxPerDp).roundToInt(), focusedChipPixels.height / 2],
+        )
+        composeRule.onNodeWithTag("filter_chip_disabled").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag("filter_chip_all").assertIsSelected()
+        composeRule
+            .onNodeWithTag("pill_nav_item_library")
+            .performScrollTo()
+            .assertIsEnabled()
+            .assert(focusableMatcher)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .assertIsFocused()
+        composeRule
+            .onNodeWithTag("rail_nav_item_library")
+            .performScrollTo()
+            .assertIsEnabled()
+            .assert(focusableMatcher)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .assertIsFocused()
+
+        // Verify Dark WCAG contrast (>= 4.5:1 text, >= 3.0:1 non-text controls & focus) and state distinction
+        fun contrastRatio(
+            fg: Color,
+            bg: Color,
+        ): Float {
+            val l1 = fg.luminance()
+            val l2 = bg.luminance()
+            val lighter = max(l1, l2)
+            val darker = min(l1, l2)
+            return (lighter + 0.05f) / (darker + 0.05f)
+        }
+
+        val darkSurfaces =
+            listOf(
+                com.opallive.core.designsystem.theme.OpalDarkColors.CanvasBase,
+                com.opallive.core.designsystem.theme.OpalDarkColors.Surface,
+                com.opallive.core.designsystem.theme.OpalDarkColors.CardElevated,
+            )
+        darkSurfaces.forEach { surface ->
+            assertTrue(contrastRatio(com.opallive.core.designsystem.theme.OpalDarkColors.OnSurface, surface) >= 4.5f)
+            assertTrue(contrastRatio(com.opallive.core.designsystem.theme.OpalDarkColors.OnSurfaceVar, surface) >= 4.5f)
+            assertTrue(
+                contrastRatio(com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary, surface) >= 3.0f,
+            )
+            assertTrue(
+                contrastRatio(com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPressed, surface) >= 3.0f,
+            )
+            assertTrue(
+                contrastRatio(com.opallive.core.designsystem.theme.OpalDarkColors.AmethystFocus, surface) >= 3.0f,
+            )
+        }
+        assertTrue(
+            contrastRatio(
+                com.opallive.core.designsystem.theme.OpalDarkColors.OnPrimary,
+                com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary,
+            ) >= 4.5f,
+        )
+        assertTrue(
+            com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary !=
+                com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPressed,
+        )
+        assertTrue(
+            com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary !=
+                com.opallive.core.designsystem.theme.OpalDarkColors.AmethystFocus,
+        )
+        assertTrue(
+            com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary !=
+                com.opallive.core.designsystem.theme.OpalDarkColors.DisabledBg,
+        )
+        assertTrue(
+            com.opallive.core.designsystem.theme.OpalDarkColors.OnSurface !=
+                com.opallive.core.designsystem.theme.OpalDarkColors.DisabledContent,
+        )
     }
 }
