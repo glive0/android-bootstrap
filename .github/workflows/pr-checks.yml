@@ -26,6 +26,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android API 37.1 platform
         run: sdkmanager "platforms;android-37.1"
@@ -39,6 +41,7 @@ jobs:
           ktlintCheck
           lintDebug
           verifyModuleBoundaries
+          :buildSrc:test
           testDebugUnitTest
           :app:assembleDebug
 
