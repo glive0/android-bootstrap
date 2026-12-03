@@ -45,19 +45,37 @@ class VerifyModuleBoundariesTaskTest {
     }
 
     @Test
-    fun `prohibited project dependency edge fails`() {
-        val root = createFiveModuleProject(
+    fun `prohibited project dependency edges fail for core to app, core to sibling core, and core-model`() {
+        val coreToAppRoot = createFiveModuleProject(
+            navigationDeps = """implementation(project(":app"))""",
+        )
+        val coreToAppResult = runner(coreToAppRoot).buildAndFail()
+        assertTrue(coreToAppResult.output.contains("Forbidden project edge: ':core:navigation' -> ':app'"))
+
+        val coreToSiblingRoot = createFiveModuleProject(
             designSystemDeps = """implementation(project(":core:model"))""",
         )
+        val coreToSiblingResult = runner(coreToSiblingRoot).buildAndFail()
+        assertTrue(coreToSiblingResult.output.contains("Forbidden project edge: ':core:designsystem' -> ':core:model'"))
 
-        val result = runner(root).buildAndFail()
-        assertTrue(result.output.contains("Forbidden project edge: ':core:designsystem' -> ':core:model'"))
+        val modelDepRoot = createFiveModuleProject(
+            modelDeps = """implementation(project(":core:telemetry"))""",
+        )
+        val modelDepResult = runner(modelDepRoot).buildAndFail()
+        assertTrue(modelDepResult.output.contains("Forbidden project edge: ':core:model' -> ':core:telemetry'"))
     }
 
     @Test
-    fun `prohibited direct and transitive coordinates and classes fail`() {
+    fun `prohibited direct and transitive coordinates and classes fail across all categories`() {
         val root = createFiveModuleProject(
-            appDeps = """implementation("com.safe:wrapper:1.0.0")""",
+            appDeps = """
+                implementation("com.safe:wrapper:1.0.0")
+                implementation("androidx.camera:camera-core:1.4.0")
+                implementation("com.vendor:camera2-helper:1.0.0")
+                implementation("com.vendor:rtmp-client:1.0.0")
+                implementation("org.vendor.srt:transport:1.0.0")
+                implementation("io.vendor:whip:1.0.0")
+            """.trimIndent(),
             useLocalRepo = true,
         )
         val repo = File(root, "maven-repo")
@@ -90,10 +108,22 @@ class VerifyModuleBoundariesTaskTest {
                 </dependency>
             """.trimIndent(),
         )
+        // Direct CameraX, Camera2 class, RTMP, SRT, WHIP artifacts
+        writeJarArtifact(repo, "androidx.camera", "camera-core", "1.4.0", "androidx/camera/core/Preview.class")
+        writeJarArtifact(repo, "com.vendor", "camera2-helper", "1.0.0", "android/hardware/camera2/CameraManager.class")
+        writeJarArtifact(repo, "com.vendor", "rtmp-client", "1.0.0", "com/vendor/rtmp/RtmpClient.class")
+        writeJarArtifact(repo, "org.vendor.srt", "transport", "1.0.0", "org/vendor/srt/SrtTransport.class")
+        writeJarArtifact(repo, "io.vendor", "whip", "1.0.0", "io/vendor/whip/WhipClient.class")
 
         val result = runner(root).buildAndFail()
         assertTrue(result.output.contains("com.github.pedroSG94.RootEncoder:library"))
         assertTrue(result.output.contains("com/pedro/FakeRtmpCamera.class"))
+        assertTrue(result.output.contains("androidx.camera:camera-core"))
+        assertTrue(result.output.contains("androidx/camera/core/Preview.class"))
+        assertTrue(result.output.contains("android/hardware/camera2/CameraManager.class"))
+        assertTrue(result.output.contains("com.vendor:rtmp-client"))
+        assertTrue(result.output.contains("org.vendor.srt:transport"))
+        assertTrue(result.output.contains("io.vendor:whip"))
     }
 
     @Test
@@ -153,6 +183,8 @@ class VerifyModuleBoundariesTaskTest {
     private fun createFiveModuleProject(
         appDeps: String = "",
         designSystemDeps: String = "",
+        navigationDeps: String = "",
+        modelDeps: String = "",
         useLocalRepo: Boolean = false,
     ): File {
         val root = tempFolder.newFolder()
@@ -202,6 +234,8 @@ class VerifyModuleBoundariesTaskTest {
                 when (dir) {
                     "app" -> appDeps
                     "core/designsystem" -> designSystemDeps
+                    "core/navigation" -> navigationDeps
+                    "core/model" -> modelDeps
                     else -> ""
                 }
             File(root, "$dir/build.gradle.kts").writeText(
