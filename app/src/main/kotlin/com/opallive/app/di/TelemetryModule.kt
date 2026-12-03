@@ -1,7 +1,9 @@
 package com.opallive.app.di
 
+import com.opallive.core.telemetry.CrashReporter
 import com.opallive.core.telemetry.DiagnosticBuffer
 import com.opallive.core.telemetry.ErrorReporter
+import com.opallive.core.telemetry.LocalCrashReporter
 import com.opallive.core.telemetry.LocalErrorReporter
 import com.opallive.core.telemetry.LocalTimingHooks
 import com.opallive.core.telemetry.OpalLogger
@@ -25,6 +27,10 @@ object TelemetryModule {
     @Provides
     @Singleton
     fun provideErrorReporter(logger: OpalLogger): ErrorReporter = LocalErrorReporter(logger = logger)
+
+    @Provides
+    @Singleton
+    fun provideCrashReporter(buffer: DiagnosticBuffer): CrashReporter = LocalCrashReporter(buffer = buffer)
 
     @Provides
     @Singleton
