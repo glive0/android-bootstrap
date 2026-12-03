@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -258,6 +259,7 @@ fun FloatingPillNav(
                                     Modifier
                                 },
                             ).background(bgColor)
+                            .focusable(interactionSource = interactionSource)
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = null,
@@ -345,7 +347,8 @@ fun OpalLiveNavigationRail(
                                 } else {
                                     Modifier
                                 },
-                            ).clickable(
+                            ).focusable(interactionSource = interactionSource)
+                            .clickable(
                                 interactionSource = interactionSource,
                                 indication = null,
                                 role = Role.Tab,
