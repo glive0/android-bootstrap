@@ -26,10 +26,16 @@ subprojects {
             lockAllConfigurations()
             lockMode.set(LockMode.STRICT)
         }
+
+        tasks.register<VerifyModuleBoundariesTask>("verifyModuleBoundaries") {
+            group = "verification"
+            description = "Verifies module boundaries for ${project.path}."
+        }
     }
 }
 
-tasks.register<VerifyModuleBoundariesTask>("verifyModuleBoundaries") {
+tasks.register("verifyModuleBoundaries") {
     group = "verification"
     description = "Verifies acyclic 5-module boundaries and prohibited streaming/camera exclusions."
+    dependsOn(subprojects.filter { it.childProjects.isEmpty() }.map { "${it.path}:verifyModuleBoundaries" })
 }
