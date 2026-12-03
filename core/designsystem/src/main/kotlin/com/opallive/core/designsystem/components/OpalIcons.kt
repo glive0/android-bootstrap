@@ -298,4 +298,59 @@ object OpalIcons {
                 }
             }.build()
     }
+
+    val Library: ImageVector by lazy {
+        ImageVector
+            .Builder(
+                name = "Library",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 24f,
+                viewportHeight = 24f,
+            ).apply {
+                path(
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 1.8f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                ) {
+                    moveTo(4f, 6f)
+                    horizontalLineToRelative(16f)
+                    verticalLineToRelative(13f)
+                    horizontalLineTo(4f)
+                    close()
+                    moveTo(8f, 3f)
+                    horizontalLineToRelative(8f)
+                    moveTo(9f, 11f)
+                    lineToRelative(6f, 2.5f)
+                    lineTo(9f, 16f)
+                    close()
+                }
+            }.build()
+    }
+
+    val Profile: ImageVector by lazy {
+        ImageVector
+            .Builder(
+                name = "Profile",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 24f,
+                viewportHeight = 24f,
+            ).apply {
+                path(
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 1.8f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                ) {
+                    moveTo(12f, 12f)
+                    arcToRelative(4f, 4f, 0f, isMoreThanHalf = true, isPositiveArc = true, 0f, -8f)
+                    arcToRelative(4f, 4f, 0f, isMoreThanHalf = true, isPositiveArc = true, 0f, 8f)
+                    moveTo(4f, 20f)
+                    curveToRelative(0f, -3.5f, 3.5f, -5.5f, 8f, -5.5f)
+                    reflectiveCurveToRelative(8f, 2f, 8f, 5.5f)
+                }
+            }.build()
+    }
 }

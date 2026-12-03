@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -450,6 +451,8 @@ fun EmptyStateCard(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
+    icon: ImageVector? = null,
+    iconTestTag: String = "empty_state_icon",
 ) {
     val colors = OpalThemeTokens.colors
     val cardShape = OpalShapeTokens.EmptyStateCard
@@ -470,6 +473,24 @@ fun EmptyStateCard(
                     .padding(OpalSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(OpalSpacing.sm),
         ) {
+            if (icon != null) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(colors.navIndicator)
+                            .testTag(iconTestTag),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = colors.amethystPrimary,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
             Text(
                 text = title,
                 style = OpalTypography.titleLarge,
