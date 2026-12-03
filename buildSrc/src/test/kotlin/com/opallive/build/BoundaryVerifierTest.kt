@@ -70,17 +70,21 @@ class BoundaryVerifierTest {
     }
 
     @Test
-    fun `manifest check catches camera and record audio permissions`() {
+    fun `manifest check catches camera and record audio permissions including sdk-23`() {
         val temp = File.createTempFile("manifest", ".xml")
         try {
             temp.writeText(
                 """
                 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
                     <uses-permission android:name="android.permission.CAMERA" />
+                    <uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO" />
                 </manifest>
                 """.trimIndent(),
             )
-            assertEquals(1, BoundaryVerifier.checkManifestXml(temp).size)
+            val violations = BoundaryVerifier.checkManifestXml(temp)
+            assertEquals(2, violations.size)
+            assertTrue(violations.any { it.contains("CAMERA") && it.contains("uses-permission") })
+            assertTrue(violations.any { it.contains("RECORD_AUDIO") && it.contains("uses-permission-sdk-23") })
         } finally {
             temp.delete()
         }
