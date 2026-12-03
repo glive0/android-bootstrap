@@ -72,6 +72,16 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Enable KVM for Android emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner does not expose /dev/kvm; hardware-accelerated Android emulator tests cannot run."
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
       - name: Run instrumentation tests on API 36 emulator
         id: matrix
         uses: reactivecircus/android-emulator-runner@v2
@@ -79,6 +89,7 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
+          disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: true
           script: ./gradlew --dependency-verification=strict -Pandroid.testInstrumentationRunnerArguments.includeDark=${{ steps.dec10.outputs.dark_approved }} connectedDebugAndroidTest
