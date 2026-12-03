@@ -41,6 +41,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -64,6 +65,7 @@ dependencies {
 
     implementation(libs.hilt.android)
     implementation(libs.lifecycle.process)
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
     ksp(libs.hilt.compiler)
 
