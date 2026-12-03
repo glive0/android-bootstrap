@@ -72,12 +72,23 @@ jobs:
             app/build/outputs/apk/releaseSmoke/*.apk | tee /tmp/release-artifacts.sha256
           sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk | cut -d' ' -f1 > /tmp/release-smoke-pre.sha256
 
+      - name: Enable KVM for Android emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner does not expose /dev/kvm; hardware-accelerated Android emulator tests cannot run."
+            exit 1
+          fi
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
       - name: Run ReleaseSmokeTest on R8 releaseSmoke APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
           target: google_apis
           arch: x86_64
+          disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: true
           script: |
