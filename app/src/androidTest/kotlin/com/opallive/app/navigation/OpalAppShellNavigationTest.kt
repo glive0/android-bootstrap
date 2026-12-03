@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
@@ -148,9 +149,14 @@ class OpalAppShellNavigationTest {
     }
 
     @Test
-    fun activityScenario_preservesSelectedTabAcrossConfigurationRecreation() {
+    fun activityScenario_preservesSelectedTabAndDestinationScrollStateAcrossRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             composeRule.onNodeWithTag("screen_body_My Events").assertIsDisplayed()
+            // Scroll Event destination past initial header (index 15)
+            composeRule.onNodeWithTag("screen_body_My Events").performScrollToIndex(15)
+            composeRule.onNodeWithTag("scroll_marker_My Events_14").assertIsDisplayed()
+
+            // Switch to Library tab, recreate Activity, and verify Library stays selected
             composeRule.onNodeWithTag("pill_nav_item_library").performClick()
             composeRule.onNodeWithTag("screen_body_My Library").assertIsDisplayed()
 
@@ -158,6 +164,10 @@ class OpalAppShellNavigationTest {
 
             composeRule.onNodeWithTag("screen_body_My Library").assertIsDisplayed()
             composeRule.onNodeWithTag("pill_nav_item_library").assertIsSelected()
+
+            // Return to Event tab and verify Event's scroll position survived tab switch + recreation
+            composeRule.onNodeWithTag("pill_nav_item_event").performClick()
+            composeRule.onNodeWithTag("scroll_marker_My Events_14").assertIsDisplayed()
         }
     }
 }

@@ -3,10 +3,14 @@ package com.opallive.app.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -234,14 +238,32 @@ fun OpalNavHost(
 
 @Composable
 private fun ShellPlaceholderBody(label: String) {
-    Box(
+    val listState = rememberLazyListState()
+    LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().testTag("screen_body_$label"),
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = label,
-            style = OpalTypography.titleLarge,
-            color = OpalThemeTokens.colors.onSurface,
-        )
+        item(key = "header") {
+            Box(
+                modifier = Modifier.fillParentMaxWidth().height(240.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = OpalTypography.titleLarge,
+                    color = OpalThemeTokens.colors.onSurface,
+                )
+            }
+        }
+        items(20, key = { it }) { index ->
+            Spacer(
+                modifier =
+                    Modifier
+                        .fillParentMaxWidth()
+                        .height(48.dp)
+                        .testTag("scroll_marker_${label}_$index"),
+            )
+        }
     }
 }
