@@ -1,8 +1,11 @@
-# Gradle & build outputs
-.gradle/
-build/
-*/build/
-*/*/build/
+# Gradle & build outputs (anchored so package directories named 'build' are not ignored)
+/.gradle/
+/buildSrc/.gradle/
+/build/
+/buildSrc/build/
+/app/build/
+/core/build/
+/core/*/build/
 local.properties
 *.hprof
 
