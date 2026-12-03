@@ -1,7 +1,10 @@
 package com.opallive.core.designsystem
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,7 +19,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import com.opallive.core.designsystem.components.EmptyStateCard
 import com.opallive.core.designsystem.components.EventListCard
 import com.opallive.core.designsystem.components.FilterChipRow
 import com.opallive.core.designsystem.components.FloatingPillNav
@@ -299,25 +304,65 @@ class OpalComponentsUiTest {
 
     @Test
     fun darkTheme_rendersCoreComponentsWithApprovedDarkTokens() {
+        var resolvedIsDark = false
+        var resolvedGradientStart = androidx.compose.ui.graphics.Color.Unspecified
+        var resolvedGradientEnd = androidx.compose.ui.graphics.Color.Unspecified
+        var resolvedCanvas = androidx.compose.ui.graphics.Color.Unspecified
+        var resolvedPrimary = androidx.compose.ui.graphics.Color.Unspecified
+        var selectedFilter = "all"
+        var overflowClicked = false
+
         composeRule.setContent {
             OpalTheme(darkTheme = true) {
-                Column {
+                val tokens = com.opallive.core.designsystem.theme.OpalThemeTokens.colors
+                resolvedIsDark = tokens.isDark
+                resolvedGradientStart = tokens.topBarGradientStart
+                resolvedGradientEnd = tokens.topBarGradientEnd
+                resolvedCanvas = tokens.canvasBase
+                resolvedPrimary = tokens.amethystPrimary
+
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     OpalLiveTopAppBar(
                         screenContext = "My Events",
                         onNotificationsClick = {},
                         onChatClick = {},
+                        showUnreadDot = true,
+                    )
+                    OpalLiveSecondaryTopAppBar(
+                        title = "Notifications",
+                        onBackClick = {},
+                    )
+                    HeroBannerCard(onStartFreeTestClick = {})
+                    PracticeLiveHeroCard(onPracticeLiveClick = {}, isHorizontal = true)
+                    FilterChipRow(
+                        items =
+                            listOf(
+                                OpalFilterChipItem("all", "All (4)"),
+                                OpalFilterChipItem("live", "Live (1)", showLiveDot = true),
+                                OpalFilterChipItem("disabled", "Disabled", enabled = false),
+                            ),
+                        selectedId = selectedFilter,
+                        onSelect = { selectedFilter = it },
                     )
                     StatusBadge(status = OpalBadgeStatus.LIVE)
+                    StatusBadge(status = OpalBadgeStatus.UPCOMING)
                     EventListCard(
                         title = "Q3 Town Hall",
                         subtitle = "Recorded • Oct 12",
                         status = OpalBadgeStatus.PAST,
                         onCardClick = {},
-                        onOverflowActionClick = {},
+                        onOverflowActionClick = { overflowClicked = true },
                         thumbnailContentDescription = "Q3 Town Hall event thumbnail placeholder",
                     )
+                    StateFeedbackView(state = OpalFeedbackState.Loading)
                     StateFeedbackView(state = OpalFeedbackState.Error())
+                    EmptyStateCard(title = "Empty", body = "No items")
                     FloatingPillNav(
+                        items = sampleNavItems,
+                        selectedId = "event",
+                        onSelect = {},
+                    )
+                    OpalLiveNavigationRail(
                         items = sampleNavItems,
                         selectedId = "event",
                         onSelect = {},
@@ -326,11 +371,35 @@ class OpalComponentsUiTest {
             }
         }
 
-        composeRule.onNodeWithTag("opal_top_app_bar").assertIsDisplayed()
-        composeRule.onNodeWithTag("status_badge_live").assertIsDisplayed()
-        composeRule.onNodeWithTag("status_badge_past").assertIsDisplayed()
-        composeRule.onNodeWithTag("event_list_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("state_feedback_error").assertIsDisplayed()
-        composeRule.onNodeWithTag("floating_pill_nav").assertIsDisplayed()
+        assertTrue(resolvedIsDark)
+        assertEquals(com.opallive.core.designsystem.theme.OpalLightColors.AmethystDeep, resolvedGradientStart)
+        assertEquals(com.opallive.core.designsystem.theme.OpalLightColors.AmethystPrimary, resolvedGradientEnd)
+        assertEquals(com.opallive.core.designsystem.theme.OpalDarkColors.CanvasBase, resolvedCanvas)
+        assertEquals(com.opallive.core.designsystem.theme.OpalDarkColors.AmethystPrimary, resolvedPrimary)
+
+        composeRule.onNodeWithTag("opal_top_app_bar").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("opal_secondary_top_app_bar").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("hero_banner_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("practice_live_hero_card").performScrollTo().assertIsDisplayed()
+        composeRule
+            .onNodeWithTag("filter_chip_all")
+            .performScrollTo()
+            .assertIsSelected()
+            .assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("filter_chip_disabled").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithTag("filter_chip_live").performScrollTo().performClick()
+        assertEquals("live", selectedFilter)
+        composeRule.onNodeWithTag("status_badge_live").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("status_badge_upcoming").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("status_badge_past").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("event_list_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("event_card_overflow_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("event_overflow_item_view_details").performClick()
+        assertTrue(overflowClicked)
+        composeRule.onNodeWithTag("state_feedback_loading").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("state_feedback_error").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("empty_state_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("floating_pill_nav").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("opal_navigation_rail").performScrollTo().assertIsDisplayed()
     }
 }

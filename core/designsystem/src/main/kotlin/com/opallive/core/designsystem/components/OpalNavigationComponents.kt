@@ -78,7 +78,7 @@ fun OpalLiveTopAppBar(
     val colors = OpalThemeTokens.colors
     val gradient =
         Brush.horizontalGradient(
-            colors = listOf(colors.amethystDeep, colors.amethystPrimary),
+            colors = listOf(colors.topBarGradientStart, colors.topBarGradientEnd),
         )
 
     Row(
@@ -168,7 +168,7 @@ fun OpalLiveSecondaryTopAppBar(
     val colors = OpalThemeTokens.colors
     val gradient =
         Brush.horizontalGradient(
-            colors = listOf(colors.amethystDeep, colors.amethystPrimary),
+            colors = listOf(colors.topBarGradientStart, colors.topBarGradientEnd),
         )
 
     Row(
