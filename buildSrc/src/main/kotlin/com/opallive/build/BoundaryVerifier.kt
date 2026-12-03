@@ -67,7 +67,9 @@ object BoundaryVerifier {
     }
 
     fun checkArtifactArchive(file: File): List<String> {
-        if (!file.exists() || !file.isFile) return emptyList()
+        if (!file.exists() || !file.isFile) {
+            throw IllegalStateException("Resolved artifact file does not exist or is not a regular file: ${file.absolutePath}")
+        }
         val ext = file.extension.lowercase()
         if (ext != "jar" && ext != "aar") return emptyList()
         val violations = mutableListOf<String>()
@@ -103,15 +105,18 @@ object BoundaryVerifier {
         val violations = mutableListOf<String>()
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         val doc = factory.newDocumentBuilder().parse(manifestFile)
-        val usesPerms = doc.getElementsByTagName("uses-permission")
-        for (i in 0 until usesPerms.length) {
-            val node = usesPerms.item(i)
-            val attrs = node.attributes ?: continue
-            val nameAttr = attrs.getNamedItemNS("http://schemas.android.com/apk/res/android", "name")
-                ?: attrs.getNamedItem("android:name")
-            val perm = nameAttr?.nodeValue ?: continue
-            if (perm in prohibitedPermissions) {
-                violations += "Prohibited manifest permission '$perm' in '${manifestFile.name}'"
+        val permissionTags = listOf("uses-permission", "uses-permission-sdk-23")
+        for (tag in permissionTags) {
+            val usesPerms = doc.getElementsByTagName(tag)
+            for (i in 0 until usesPerms.length) {
+                val node = usesPerms.item(i)
+                val attrs = node.attributes ?: continue
+                val nameAttr = attrs.getNamedItemNS("http://schemas.android.com/apk/res/android", "name")
+                    ?: attrs.getNamedItem("android:name")
+                val perm = nameAttr?.nodeValue ?: continue
+                if (perm in prohibitedPermissions) {
+                    violations += "Prohibited manifest permission '$perm' in <$tag> of '${manifestFile.name}'"
+                }
             }
         }
         return violations
