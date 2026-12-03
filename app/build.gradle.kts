@@ -78,5 +78,6 @@ dependencies {
     androidTestImplementation(libs.navigation.testing)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.ui.automator)
     debugImplementation(libs.compose.ui.test.manifest)
 }
