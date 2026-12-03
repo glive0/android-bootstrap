@@ -13,7 +13,7 @@ on:
 jobs:
   release-validation:
     name: R8 Release, Kover & Smoke Validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -67,7 +67,7 @@ jobs:
           sha256sum app/build/outputs/apk/release/*.apk \
             app/build/outputs/bundle/release/*.aab \
             app/build/outputs/apk/releaseSmoke/*.apk | tee /tmp/release-artifacts.sha256
-          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk > /tmp/release-smoke-pre.sha256
+          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk | cut -d' ' -f1 > /tmp/release-smoke-pre.sha256
 
       - name: Run ReleaseSmokeTest on R8 releaseSmoke APK
         uses: reactivecircus/android-emulator-runner@v2
@@ -75,6 +75,7 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: true
           script: |
             adb install -r app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk
@@ -87,9 +88,10 @@ jobs:
             fi
 
       - name: Verify releaseSmoke APK SHA-256 unchanged after instrumentation
+        if: always()
         run: |
-          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk > /tmp/release-smoke-post.sha256
-          if ! diff -u /tmp/release-smoke-pre.sha256 /tmp/release-smoke-post.sha256; then
+          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk | cut -d' ' -f1 > /tmp/release-smoke-post.sha256
+          if ! cmp -s /tmp/release-smoke-pre.sha256 /tmp/release-smoke-post.sha256; then
             echo "SHA-256 mismatch for app-releaseSmoke.apk!"
             exit 1
           fi
@@ -111,12 +113,30 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Release Smoke APK
+        id: upload-smoke
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: release-smoke-apk
           path: app/build/outputs/apk/releaseSmoke/*.apk
           if-no-files-found: error
+
+      - name: Download uploaded releaseSmoke artifact for checksum verification
+        if: always()
+        uses: actions/download-artifact@v4
+        with:
+          name: release-smoke-apk
+          path: /tmp/release-smoke-artifact
+
+      - name: Verify uploaded releaseSmoke APK checksum
+        if: always()
+        run: |
+          actual=$(sha256sum /tmp/release-smoke-artifact/app-releaseSmoke.apk | cut -d' ' -f1)
+          expected=$(cat /tmp/release-smoke-pre.sha256)
+          if [ "$actual" != "$expected" ]; then
+            echo "Uploaded releaseSmoke APK checksum does not match the built APK."
+            exit 1
+          fi
 
       - name: Upload Kover XML report
         if: always()
