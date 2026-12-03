@@ -121,31 +121,35 @@ fun OpalLiveTopAppBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconButton(
-            onClick = onNotificationsClick,
-            modifier =
-                Modifier
-                    .size(OpalAccessibility.MinTouchTarget)
-                    .testTag("top_bar_notifications_button"),
+        Box(
+            modifier = Modifier.size(OpalAccessibility.MinTouchTarget),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            IconButton(
+                onClick = onNotificationsClick,
+                modifier =
+                    Modifier
+                        .size(OpalAccessibility.MinTouchTarget)
+                        .testTag("top_bar_notifications_button"),
+            ) {
                 Icon(
                     imageVector = OpalIcons.Notifications,
                     contentDescription = if (showUnreadDot) "Notifications, unread" else "Notifications",
                     tint = Color.White,
                     modifier = Modifier.size(22.dp),
                 )
-                if (showUnreadDot) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(colors.goldCtaMid)
-                                .testTag("top_bar_unread_dot"),
-                    )
-                }
+            }
+            if (showUnreadDot) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 10.dp, end = 10.dp)
+                            .testTag("top_bar_unread_dot")
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(colors.goldCtaMid),
+                )
             }
         }
         Spacer(modifier = Modifier.width(OpalSpacing.sm))
