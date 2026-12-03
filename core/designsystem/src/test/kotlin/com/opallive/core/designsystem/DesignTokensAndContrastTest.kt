@@ -43,6 +43,7 @@ class DesignTokensAndContrastTest {
         assertEquals(Color(0xFFF59E0B), OpalLightColors.GoldCtaGlow)
         assertEquals(Color(0xFF1E0900), OpalLightColors.GoldCtaInk)
         assertEquals(1.5.dp, OpalLightColors.GoldCtaBorderWidth)
+        assertEquals(0.96f, OpalLightColors.HERO_SCRIM_END_ALPHA, 0.0001f)
     }
 
     @Test
@@ -60,15 +61,34 @@ class DesignTokensAndContrastTest {
         assertEquals(64.dp, OpalAccessibility.TopAppBarHeight)
         assertEquals(28.dp, OpalAccessibility.LogoSlotSize)
 
-        assertEquals(InterFontFamily, OpalTypography.headlineSmall.fontFamily)
+        val allStyles =
+            listOf(
+                OpalTypography.headlineSmall,
+                OpalTypography.titleLarge,
+                OpalTypography.bodyLarge,
+                OpalTypography.labelLarge,
+                OpalTypography.labelMedium,
+                OpalTopBarBrandTextStyle,
+                OpalTopBarContextTextStyle,
+            )
+        allStyles.forEach { style ->
+            assertEquals(InterFontFamily, style.fontFamily)
+        }
+
         assertEquals(24.sp, OpalTypography.headlineSmall.fontSize)
         assertEquals(32.sp, OpalTypography.headlineSmall.lineHeight)
         assertEquals(20.sp, OpalTypography.titleLarge.fontSize)
+        assertEquals(28.sp, OpalTypography.titleLarge.lineHeight)
         assertEquals(16.sp, OpalTypography.bodyLarge.fontSize)
+        assertEquals(24.sp, OpalTypography.bodyLarge.lineHeight)
         assertEquals(14.sp, OpalTypography.labelLarge.fontSize)
+        assertEquals(20.sp, OpalTypography.labelLarge.lineHeight)
         assertEquals(12.sp, OpalTypography.labelMedium.fontSize)
+        assertEquals(16.sp, OpalTypography.labelMedium.lineHeight)
         assertEquals(19.sp, OpalTopBarBrandTextStyle.fontSize)
+        assertEquals(24.sp, OpalTopBarBrandTextStyle.lineHeight)
         assertEquals(17.sp, OpalTopBarContextTextStyle.fontSize)
+        assertEquals(24.sp, OpalTopBarContextTextStyle.lineHeight)
 
         assertEquals(RoundedCornerShape(12.dp), OpalShapeTokens.IconTarget)
         assertEquals(RoundedCornerShape(16.dp), OpalShapeTokens.Card)
@@ -76,7 +96,23 @@ class DesignTokensAndContrastTest {
         assertEquals(RoundedCornerShape(28.dp), OpalShapeTokens.EmptyStateCard)
         assertEquals(RoundedCornerShape(999.dp), OpalShapeTokens.Pill)
         assertEquals(OpalShapeTokens.EmptyStateCard, OpalShapes.extraLarge)
-        assertTrue(File("INTER_OFL_LICENSE.txt").exists() || File("core/designsystem/INTER_OFL_LICENSE.txt").exists())
+
+        val licenseFile =
+            listOf(File("INTER_OFL_LICENSE.txt"), File("core/designsystem/INTER_OFL_LICENSE.txt"))
+                .firstOrNull { it.exists() }
+        assertTrue("INTER_OFL_LICENSE.txt must exist", licenseFile != null)
+        assertTrue(
+            "INTER_OFL_LICENSE.txt must contain SIL OFL attribution",
+            licenseFile!!.readText().contains("SIL OPEN FONT LICENSE", ignoreCase = true),
+        )
+
+        val fontBase =
+            listOf(File("src/main/res/font"), File("core/designsystem/src/main/res/font"))
+                .first { it.exists() }
+        listOf("inter_regular.ttf", "inter_medium.ttf", "inter_semibold.ttf", "inter_bold.ttf").forEach { fontName ->
+            val fontFile = File(fontBase, fontName)
+            assertTrue("Missing bundled Inter font asset: $fontName", fontFile.exists() && fontFile.length() > 0L)
+        }
     }
 
     @Test
@@ -89,12 +125,16 @@ class DesignTokensAndContrastTest {
                 "OnSurfaceVar on CardElevated" to (OpalLightColors.OnSurfaceVar to OpalLightColors.CardElevated),
                 "White on AmethystPrimary" to (OpalLightColors.White to OpalLightColors.AmethystPrimary),
                 "White on AmethystDeep" to (OpalLightColors.White to OpalLightColors.AmethystDeep),
+                "White on HeroContrastScrimEnd" to (OpalLightColors.White to OpalLightColors.HeroContrastScrimEnd),
+                "GoldCtaInk on GoldCtaStart" to (OpalLightColors.GoldCtaInk to OpalLightColors.GoldCtaStart),
                 "GoldCtaInk on GoldCtaMid" to (OpalLightColors.GoldCtaInk to OpalLightColors.GoldCtaMid),
+                "GoldCtaInk on GoldCtaEnd" to (OpalLightColors.GoldCtaInk to OpalLightColors.GoldCtaEnd),
                 "OnSurface on NavIndicator" to (OpalLightColors.OnSurface to OpalLightColors.NavIndicator),
             )
 
         requiredLightPairs.forEach { (label, pair) ->
             val ratio = contrastRatio(pair.first, pair.second)
+            println("CONTRAST_REPORT: $label = ${"%.2f".format(ratio)}:1")
             assertTrue("$label contrast $ratio < 4.5", ratio >= 4.5)
         }
     }
