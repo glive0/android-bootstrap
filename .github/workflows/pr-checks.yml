@@ -2,9 +2,13 @@ name: PR Checks
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - "feature/OB-*"
   push:
-    branches: [main]
+    branches:
+      - main
+      - "feature/OB-*"
 
 jobs:
   pr-gate:
