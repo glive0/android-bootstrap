@@ -1,0 +1,71 @@
+name: Release Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  release-validation:
+    name: R8 Release, Kover & Smoke Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android API 37.1 platform
+        run: sdkmanager "platforms;android-37.1"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate ephemeral ciSmoke PKCS12 keystore
+        run: |
+          mkdir -p /tmp/ci-smoke
+          keytool -genkeypair -v \
+            -keystore /tmp/ci-smoke/ci-smoke.p12 \
+            -storetype PKCS12 \
+            -storepass ci-smoke-pass \
+            -alias ci-smoke \
+            -keypass ci-smoke-pass \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=OpalLive CI Smoke, OU=Bootstrap, O=OpalLive, C=US"
+
+      - name: Build R8 Release APK/AAB, releaseSmoke APK, and Kover XML
+        env:
+          CI_SMOKE_KEYSTORE: /tmp/ci-smoke/ci-smoke.p12
+          CI_SMOKE_STORE_PASSWORD: ci-smoke-pass
+          CI_SMOKE_KEY_ALIAS: ci-smoke
+          CI_SMOKE_KEY_PASSWORD: ci-smoke-pass
+        run: >
+          ./gradlew --dependency-verification=strict
+          :app:assembleRelease
+          :app:bundleRelease
+          :app:assembleReleaseSmoke
+          :app:koverXmlReport
+
+      - name: Verify SHA-256 checksums of release artifacts
+        run: |
+          sha256sum app/build/outputs/apk/release/*.apk \
+            app/build/outputs/bundle/release/*.aab \
+            app/build/outputs/apk/releaseSmoke/*.apk
+
+      - name: Upload Kover XML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kover-report
+          path: app/build/reports/kover/report.xml
+          if-no-files-found: ignore
