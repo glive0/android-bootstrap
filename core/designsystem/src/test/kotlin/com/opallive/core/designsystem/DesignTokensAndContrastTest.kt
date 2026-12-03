@@ -1,5 +1,6 @@
 package com.opallive.core.designsystem
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -7,6 +8,7 @@ import com.opallive.core.designsystem.theme.InterFontFamily
 import com.opallive.core.designsystem.theme.OpalAccessibility
 import com.opallive.core.designsystem.theme.OpalLightColors
 import com.opallive.core.designsystem.theme.OpalShapeTokens
+import com.opallive.core.designsystem.theme.OpalShapes
 import com.opallive.core.designsystem.theme.OpalSpacing
 import com.opallive.core.designsystem.theme.OpalTopBarBrandTextStyle
 import com.opallive.core.designsystem.theme.OpalTopBarContextTextStyle
@@ -68,7 +70,12 @@ class DesignTokensAndContrastTest {
         assertEquals(19.sp, OpalTopBarBrandTextStyle.fontSize)
         assertEquals(17.sp, OpalTopBarContextTextStyle.fontSize)
 
-        assertEquals(OpalShapeTokens.EmptyStateCard, OpalShapeTokens.EmptyStateCard)
+        assertEquals(RoundedCornerShape(12.dp), OpalShapeTokens.IconTarget)
+        assertEquals(RoundedCornerShape(16.dp), OpalShapeTokens.Card)
+        assertEquals(RoundedCornerShape(24.dp), OpalShapeTokens.Sheet)
+        assertEquals(RoundedCornerShape(28.dp), OpalShapeTokens.EmptyStateCard)
+        assertEquals(RoundedCornerShape(999.dp), OpalShapeTokens.Pill)
+        assertEquals(OpalShapeTokens.EmptyStateCard, OpalShapes.extraLarge)
         assertTrue(File("INTER_OFL_LICENSE.txt").exists() || File("core/designsystem/INTER_OFL_LICENSE.txt").exists())
     }
 
@@ -89,18 +96,6 @@ class DesignTokensAndContrastTest {
         requiredLightPairs.forEach { (label, pair) ->
             val ratio = contrastRatio(pair.first, pair.second)
             assertTrue("$label contrast $ratio < 4.5", ratio >= 4.5)
-        }
-
-        // Informational contrast evidence for unapproved DEC-10 Dark proposal (Confluence Page 3)
-        val unapprovedProposedDarkPairs =
-            listOf(
-                "Dark OnSurface on Dark Canvas" to (Color(0xFFF3EEFC) to Color(0xFF120C1C)),
-                "Dark OnSurfaceVar on Dark Canvas" to (Color(0xFFBFB3D6) to Color(0xFF120C1C)),
-                "Dark OnPrimary on Dark Primary" to (Color(0xFF280D52) to Color(0xFFB997F5)),
-            )
-        unapprovedProposedDarkPairs.forEach { (label, pair) ->
-            val ratio = contrastRatio(pair.first, pair.second)
-            assertTrue("Proposed (unapproved DEC-10) $label contrast $ratio < 4.5", ratio >= 4.5)
         }
     }
 
