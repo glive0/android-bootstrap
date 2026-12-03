@@ -1,5 +1,6 @@
 package com.opallive.core.designsystem
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import com.opallive.core.designsystem.components.EmptyStateCard
 import com.opallive.core.designsystem.components.EventListCard
 import com.opallive.core.designsystem.components.FilterChipRow
 import com.opallive.core.designsystem.components.FloatingPillNav
@@ -72,7 +72,7 @@ class OpalComponentsUiTest {
             .onNodeWithTag("opal_top_bar_logo_slot")
             .assertWidthIsAtLeast(28.dp)
             .assertHeightIsAtLeast(28.dp)
-        composeRule.onNodeWithText("OpalLive").assertIsDisplayed()
+        composeRule.onNodeWithText("OpalLive").assertDoesNotExist()
         composeRule.onNodeWithText("My Events").assertIsDisplayed()
         composeRule.onNodeWithTag("top_bar_unread_dot").assertIsDisplayed()
         composeRule
@@ -247,30 +247,52 @@ class OpalComponentsUiTest {
     @Test
     fun stateFeedbackView_rendersLoadingErrorAndEmpty_withPoliteLiveRegion() {
         var retried = false
+        var emptyActionClicked = false
+        val feedbackState = mutableStateOf<OpalFeedbackState>(OpalFeedbackState.Loading)
         composeRule.setContent {
             OpalTheme {
                 StateFeedbackView(
-                    state = OpalFeedbackState.Error(),
+                    state = feedbackState.value,
                     onRetryClick = { retried = true },
-                )
-                EmptyStateCard(
-                    title = "Planning your first event?",
-                    body = "Create an event in seconds.",
+                    onEmptyActionClick = { emptyActionClicked = true },
                 )
             }
         }
 
+        // 1. Loading state
         composeRule
             .onNodeWithTag("state_feedback_view")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        composeRule.onNodeWithTag("state_feedback_loading").assertIsDisplayed()
+        composeRule.onNodeWithText("Loading events…").assertIsDisplayed()
+        composeRule.onNodeWithText("Preparing your OpalLive workspace.").assertIsDisplayed()
+
+        // 2. Error state + Retry CTA
+        composeRule.runOnIdle { feedbackState.value = OpalFeedbackState.Error() }
+        composeRule.onNodeWithTag("state_feedback_error").assertIsDisplayed()
         composeRule.onNodeWithText("Unable to load events").assertIsDisplayed()
         composeRule
             .onNodeWithTag("state_feedback_retry_button")
             .assertWidthIsAtLeast(128.dp)
             .assertHeightIsAtLeast(48.dp)
             .performClick()
-        composeRule.onNodeWithTag("empty_state_card").assertIsDisplayed()
-
         assertTrue(retried)
+
+        // 3. Empty state reusing EmptyStateCard through StateFeedbackView
+        composeRule.runOnIdle {
+            feedbackState.value =
+                OpalFeedbackState.Empty(
+                    title = "Planning your first event?",
+                    body = "Create an event in seconds.",
+                    actionLabel = "Create Event →",
+                )
+        }
+        composeRule.onNodeWithTag("empty_state_card").assertIsDisplayed()
+        composeRule.onNodeWithText("Planning your first event?").assertIsDisplayed()
+        composeRule
+            .onNodeWithTag("empty_state_action")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(emptyActionClicked)
     }
 }

@@ -64,8 +64,8 @@ data class OpalNavItem(
 
 /**
  * Primary TopAppBar (`64 dp` height, Royal Amethyst gradient).
- * Includes the neutral empty `28x28 dp` logo slot per DEC-16, `"OpalLive"`,
- * `1x24 dp` divider, screen context label, and `Notifications` + `Chat` actions.
+ * Includes the neutral empty `28x28 dp` logo slot per DEC-16 (no invented logo or wordmark),
+ * screen context label, and `Notifications` + `Chat` actions.
  */
 @Composable
 fun OpalLiveTopAppBar(
@@ -97,20 +97,6 @@ fun OpalLiveTopAppBar(
                 Modifier
                     .size(OpalAccessibility.LogoSlotSize)
                     .testTag("opal_top_bar_logo_slot"),
-        )
-        Spacer(modifier = Modifier.width(OpalSpacing.sm))
-        Text(
-            text = "OpalLive",
-            style = OpalTopBarBrandTextStyle,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        VerticalDivider(
-            modifier = Modifier.height(24.dp),
-            thickness = 1.dp,
-            color = Color.White.copy(alpha = 0.20f),
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
