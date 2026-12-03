@@ -48,6 +48,7 @@ jobs:
             -dname "CN=OpalLive CI Smoke, OU=Bootstrap, O=OpalLive, C=US"
 
       - name: Build R8 Release APK/AAB, releaseSmoke APK, releaseSmoke AndroidTest APK, and Kover XML
+        id: build-release
         env:
           CI_SMOKE_KEYSTORE: /tmp/ci-smoke/ci-smoke.p12
           CI_SMOKE_STORE_PASSWORD: ci-smoke-pass
@@ -63,6 +64,8 @@ jobs:
           :app:koverXmlReport
 
       - name: Record pre-instrumentation SHA-256 checksums
+        id: record-checksums
+        if: steps.build-release.outcome == 'success'
         run: |
           sha256sum app/build/outputs/apk/release/*.apk \
             app/build/outputs/bundle/release/*.aab \
@@ -88,7 +91,7 @@ jobs:
             fi
 
       - name: Verify releaseSmoke APK SHA-256 unchanged after instrumentation
-        if: always()
+        if: always() && steps.record-checksums.outcome == 'success'
         run: |
           sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk | cut -d' ' -f1 > /tmp/release-smoke-post.sha256
           if ! cmp -s /tmp/release-smoke-pre.sha256 /tmp/release-smoke-post.sha256; then
@@ -97,7 +100,7 @@ jobs:
           fi
 
       - name: Upload Release APK
-        if: always()
+        if: always() && steps.build-release.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
@@ -105,7 +108,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Release AAB
-        if: always()
+        if: always() && steps.build-release.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: release-aab
@@ -114,7 +117,7 @@ jobs:
 
       - name: Upload Release Smoke APK
         id: upload-smoke
-        if: always()
+        if: always() && steps.build-release.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: release-smoke-apk
@@ -122,14 +125,14 @@ jobs:
           if-no-files-found: error
 
       - name: Download uploaded releaseSmoke artifact for checksum verification
-        if: always()
+        if: steps.record-checksums.outcome == 'success' && steps.upload-smoke.outcome == 'success'
         uses: actions/download-artifact@v4
         with:
           name: release-smoke-apk
           path: /tmp/release-smoke-artifact
 
       - name: Verify uploaded releaseSmoke APK checksum
-        if: always()
+        if: steps.record-checksums.outcome == 'success' && steps.upload-smoke.outcome == 'success'
         run: |
           actual=$(sha256sum /tmp/release-smoke-artifact/app-releaseSmoke.apk | cut -d' ' -f1)
           expected=$(cat /tmp/release-smoke-pre.sha256)
@@ -139,7 +142,7 @@ jobs:
           fi
 
       - name: Upload Kover XML report
-        if: always()
+        if: always() && steps.build-release.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: kover-report
