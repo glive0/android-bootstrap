@@ -88,10 +88,10 @@ private val primaryNavItems =
 
 /**
  * Adaptive application shell implementing OB-301 / DEC-19 Option A:
- * - Compact (<600 dp): FloatingPillNav at bottom.
+ * - Compact (<600 dp): FloatingPillNav at bottom on primary routes; hidden on secondary routes (DEC-19).
  * - Medium (600-839 dp, 80 dp) & Expanded (>=840 dp, 88 dp): Left OpalLiveNavigationRail below TopAppBar.
- * - Secondary routes (Notifications, Chat): SecondaryTopAppBar with Back, retaining primary nav
- *   with the originating primary tab selected and state preserved.
+ * - Secondary routes (Notifications, Chat): SecondaryTopAppBar with Back; hide FloatingPillNav in Compact,
+ *   retain NavigationRail in Medium & Expanded with the originating primary tab selected and state preserved.
  */
 @Composable
 fun OpalAppShell(
@@ -167,7 +167,7 @@ fun OpalAppShell(
             }
         },
         bottomBar = {
-            if (windowSize == OpalWindowSize.COMPACT) {
+            if (windowSize == OpalWindowSize.COMPACT && secondaryTitle == null) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
