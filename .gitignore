@@ -4,6 +4,7 @@
 /build/
 /buildSrc/build/
 /app/build/
+/core/build/
 /core/*/build/
 local.properties
 *.hprof
