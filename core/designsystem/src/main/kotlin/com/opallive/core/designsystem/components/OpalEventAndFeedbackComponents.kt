@@ -71,11 +71,6 @@ enum class OpalBadgeStatus {
     PAST,
 }
 
-private val LiveBadgeBg = Color(0xFFDCFCE7)
-private val LiveBadgeBorder = Color(0xFF86EFAC)
-private val LiveBadgeInk = Color(0xFF15803D)
-private val ErrorBorderColor = Color(0xFFFECACA)
-
 /**
  * Non-color-only status pill (`LIVE`, `Upcoming`, `PAST`).
  * `PAST` matches `OB-202` spec: `24 dp` height, `10 dp` H / `4 dp` V padding, `999 dp` pill,
@@ -97,9 +92,9 @@ fun StatusBadge(
 
     when (status) {
         OpalBadgeStatus.LIVE -> {
-            bgColor = LiveBadgeBg
-            borderColor = LiveBadgeBorder
-            contentColor = LiveBadgeInk
+            bgColor = colors.liveBadgeBg
+            borderColor = colors.liveBadgeBorder
+            contentColor = colors.liveBadgeInk
             label = "LIVE"
             a11yDescription = "Live event"
         }
@@ -111,9 +106,9 @@ fun StatusBadge(
             a11yDescription = "Upcoming event"
         }
         OpalBadgeStatus.PAST -> {
-            bgColor = colors.disabledBg
-            borderColor = colors.divider
-            contentColor = colors.onSurfaceVar
+            bgColor = colors.pastBadgeBg
+            borderColor = colors.pastBadgeBorder
+            contentColor = colors.pastBadgeInk
             label = "PAST"
             a11yDescription = "Past event"
         }
@@ -140,7 +135,7 @@ fun StatusBadge(
                         Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(LiveBadgeInk),
+                            .background(colors.liveBadgeInk),
                 )
             }
             OpalBadgeStatus.UPCOMING -> {
@@ -216,8 +211,8 @@ fun FilterChipRow(
                 }
             val textColor =
                 when {
-                    !item.enabled -> colors.onSurfaceVar.copy(alpha = 0.6f)
-                    isSelected -> Color.White
+                    !item.enabled -> colors.disabledContent
+                    isSelected -> colors.onPrimary
                     else -> colors.onSurface
                 }
             val borderColor =
@@ -255,7 +250,7 @@ fun FilterChipRow(
                             Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (isSelected) Color.White else LiveBadgeInk),
+                                .background(if (isSelected) colors.onPrimary else colors.liveBadgeInk),
                     )
                 }
                 Text(
@@ -412,7 +407,7 @@ fun EventListCard(
                     modifier =
                         Modifier
                             .width(240.dp)
-                            .background(Color.White, RoundedCornerShape(12.dp))
+                            .background(colors.dropdownMenuBg, RoundedCornerShape(12.dp))
                             .border(1.dp, colors.divider, RoundedCornerShape(12.dp))
                             .testTag("event_card_overflow_menu"),
                 ) {
@@ -593,7 +588,7 @@ fun StateFeedbackView(
                             .testTag("state_feedback_error"),
                     shape = RoundedCornerShape(16.dp),
                     color = colors.cardElevated,
-                    border = BorderStroke(1.dp, ErrorBorderColor),
+                    border = BorderStroke(1.dp, colors.errorBorder),
                 ) {
                     Column(
                         modifier =
@@ -623,7 +618,7 @@ fun StateFeedbackView(
                             colors =
                                 ButtonDefaults.buttonColors(
                                     containerColor = colors.amethystPrimary,
-                                    contentColor = Color.White,
+                                    contentColor = colors.onPrimary,
                                 ),
                             border =
                                 if (isFocused) {
@@ -672,13 +667,13 @@ fun OpalSnackbar(
             modifier
                 .testTag("opal_snackbar"),
         shape = RoundedCornerShape(12.dp),
-        color = colors.onSurface,
+        color = colors.snackbarSurface,
         shadowElevation = 6.dp,
     ) {
         Text(
             text = message,
             style = OpalTypography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-            color = Color.White,
+            color = colors.snackbarInk,
             modifier = Modifier.padding(horizontal = OpalSpacing.md, vertical = 12.dp),
         )
     }

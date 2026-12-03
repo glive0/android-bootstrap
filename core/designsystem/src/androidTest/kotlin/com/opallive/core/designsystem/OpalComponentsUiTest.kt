@@ -1,5 +1,6 @@
 package com.opallive.core.designsystem
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -294,5 +295,42 @@ class OpalComponentsUiTest {
             .assertHeightIsAtLeast(48.dp)
             .performClick()
         assertTrue(emptyActionClicked)
+    }
+
+    @Test
+    fun darkTheme_rendersCoreComponentsWithApprovedDarkTokens() {
+        composeRule.setContent {
+            OpalTheme(darkTheme = true) {
+                Column {
+                    OpalLiveTopAppBar(
+                        screenContext = "My Events",
+                        onNotificationsClick = {},
+                        onChatClick = {},
+                    )
+                    StatusBadge(status = OpalBadgeStatus.LIVE)
+                    EventListCard(
+                        title = "Q3 Town Hall",
+                        subtitle = "Recorded • Oct 12",
+                        status = OpalBadgeStatus.PAST,
+                        onCardClick = {},
+                        onOverflowActionClick = {},
+                        thumbnailContentDescription = "Q3 Town Hall event thumbnail placeholder",
+                    )
+                    StateFeedbackView(state = OpalFeedbackState.Error())
+                    FloatingPillNav(
+                        items = sampleNavItems,
+                        selectedId = "event",
+                        onSelect = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("opal_top_app_bar").assertIsDisplayed()
+        composeRule.onNodeWithTag("status_badge_live").assertIsDisplayed()
+        composeRule.onNodeWithTag("status_badge_past").assertIsDisplayed()
+        composeRule.onNodeWithTag("event_list_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("state_feedback_error").assertIsDisplayed()
+        composeRule.onNodeWithTag("floating_pill_nav").assertIsDisplayed()
     }
 }

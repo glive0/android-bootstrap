@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.opallive.core.designsystem.theme.InterFontFamily
 import com.opallive.core.designsystem.theme.OpalAccessibility
+import com.opallive.core.designsystem.theme.OpalDarkColors
 import com.opallive.core.designsystem.theme.OpalLightColors
 import com.opallive.core.designsystem.theme.OpalShapeTokens
 import com.opallive.core.designsystem.theme.OpalShapes
@@ -135,6 +136,41 @@ class DesignTokensAndContrastTest {
         requiredLightPairs.forEach { (label, pair) ->
             val ratio = contrastRatio(pair.first, pair.second)
             println("CONTRAST_REPORT: $label = ${"%.2f".format(ratio)}:1")
+            assertTrue("$label contrast $ratio < 4.5", ratio >= 4.5)
+        }
+    }
+
+    @Test
+    fun `dark tokens match DEC-10 PO-approved values and meet WCAG AA 4_5 to 1 contrast`() {
+        assertEquals(Color(0xFF120C1C), OpalDarkColors.CanvasBase)
+        assertEquals(Color(0xFF1C142B), OpalDarkColors.Surface)
+        assertEquals(Color(0xFF251B38), OpalDarkColors.CardElevated)
+        assertEquals(Color(0xFFB997F5), OpalDarkColors.AmethystPrimary)
+        assertEquals(Color(0xFF280D52), OpalDarkColors.OnPrimary)
+        assertEquals(Color(0xFF9F78E8), OpalDarkColors.AmethystPressed)
+        assertEquals(Color(0xFFD0BAFA), OpalDarkColors.AmethystFocus)
+        assertEquals(Color(0xFF3B2959), OpalDarkColors.NavIndicator)
+        assertEquals(Color(0xFFF3EEFC), OpalDarkColors.OnSurface)
+        assertEquals(Color(0xFFBFB3D6), OpalDarkColors.OnSurfaceVar)
+        assertEquals(Color(0xFF3A2D52), OpalDarkColors.Divider)
+        assertEquals(Color(0xFF261E36), OpalDarkColors.DisabledBg)
+        assertEquals(Color(0xFF6E6187), OpalDarkColors.DisabledContent)
+
+        val requiredDarkPairs =
+            listOf(
+                "Dark OnSurface on CanvasBase" to (OpalDarkColors.OnSurface to OpalDarkColors.CanvasBase),
+                "Dark OnSurface on Surface" to (OpalDarkColors.OnSurface to OpalDarkColors.Surface),
+                "Dark OnSurface on CardElevated" to (OpalDarkColors.OnSurface to OpalDarkColors.CardElevated),
+                "Dark OnSurfaceVar on CanvasBase" to (OpalDarkColors.OnSurfaceVar to OpalDarkColors.CanvasBase),
+                "Dark OnSurfaceVar on CardElevated" to (OpalDarkColors.OnSurfaceVar to OpalDarkColors.CardElevated),
+                "Dark AmethystPrimary on CanvasBase" to (OpalDarkColors.AmethystPrimary to OpalDarkColors.CanvasBase),
+                "Dark OnPrimary on AmethystPrimary" to (OpalDarkColors.OnPrimary to OpalDarkColors.AmethystPrimary),
+                "Dark OnSurface on NavIndicator" to (OpalDarkColors.OnSurface to OpalDarkColors.NavIndicator),
+            )
+
+        requiredDarkPairs.forEach { (label, pair) ->
+            val ratio = contrastRatio(pair.first, pair.second)
+            println("DARK_CONTRAST_REPORT: $label = ${"%.2f".format(ratio)}:1")
             assertTrue("$label contrast $ratio < 4.5", ratio >= 4.5)
         }
     }
