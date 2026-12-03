@@ -26,9 +26,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .safeDrawingPadding(),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .safeDrawingPadding(),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(text = "OpalLive Bootstrap")

@@ -6,9 +6,10 @@ plugins {
 android {
     namespace = "com.opallive.core.designsystem"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
     }
 
     defaultConfig {
@@ -22,6 +23,10 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    lint {
+        lintConfig = rootProject.file("lint.xml")
     }
 }
 

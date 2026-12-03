@@ -1,0 +1,30 @@
+# OpalLive Android Bootstrap — Module Boundary & Prohibited Dependency Policy
+
+[prohibited_groups]
+exact = [
+  "com.github.pedroSG94.RootEncoder",
+  "androidx.camera",
+]
+
+[prohibited_artifacts]
+rootencoder_coords = [
+  "com.github.pedroSG94.RootEncoder:library",
+  "com.github.pedroSG94.RootEncoder:extra-sources",
+  "com.github.pedroSG94.RootEncoder:rtplibrary",
+]
+protocol_segments = ["rtmp", "srt", "whip"]
+
+[prohibited_packages]
+prefixes = [
+  "com.pedro.",
+  "androidx.camera.",
+  "android.hardware.camera2.",
+]
+protocol_segments = ["rtmp", "srt", "whip"]
+forbidden_type_fqns = []
+
+[prohibited_permissions]
+exact = [
+  "android.permission.CAMERA",
+  "android.permission.RECORD_AUDIO",
+]
