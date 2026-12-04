@@ -94,12 +94,8 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk
             adb install -r app/build/outputs/apk/androidTest/releaseSmoke/app-releaseSmoke-androidTest.apk
-            OUTPUT=$(adb shell am instrument -w -e class com.opallive.app.qa.ReleaseSmokeTest com.opallive.app.test/androidx.test.runner.AndroidJUnitRunner)
-            echo "$OUTPUT"
-            if ! echo "$OUTPUT" | grep -q "OK ("; then
-              echo "ReleaseSmokeTest instrumentation failed!"
-              exit 1
-            fi
+            adb shell am instrument -w -e class com.opallive.app.qa.ReleaseSmokeTest com.opallive.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee /tmp/release-smoke-instrumentation.log
+            grep -q "OK (" /tmp/release-smoke-instrumentation.log || { echo "ReleaseSmokeTest instrumentation failed!"; exit 1; }
 
       - name: Verify releaseSmoke APK SHA-256 unchanged after instrumentation
         if: always() && steps.record-checksums.outcome == 'success'
