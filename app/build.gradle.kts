@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -23,6 +24,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    testBuildType = System.getenv("OPAL_TEST_BUILD_TYPE") ?: "debug"
+
+    signingConfigs {
+        create("ciSmoke") {
+            val ksPath = System.getenv("CI_SMOKE_KEYSTORE")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storeType = "PKCS12"
+                storePassword = System.getenv("CI_SMOKE_STORE_PASSWORD")
+                keyAlias = System.getenv("CI_SMOKE_KEY_ALIAS")
+                keyPassword = System.getenv("CI_SMOKE_KEY_PASSWORD")
+            } else {
+                initWith(signingConfigs.getByName("debug"))
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -31,6 +49,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        create("releaseSmoke") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("ciSmoke")
+            testProguardFile("proguard-test-rules.pro")
+            matchingFallbacks += listOf("release")
         }
     }
 
