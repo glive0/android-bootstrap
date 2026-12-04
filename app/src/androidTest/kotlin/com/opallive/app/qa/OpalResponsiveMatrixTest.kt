@@ -269,6 +269,7 @@ class OpalResponsiveMatrixTest(
                     "top_bar_notifications_button",
                     "top_bar_chat_button",
                     "secondary_top_bar_back_button",
+                    "event_create_button",
                 )
         if (!hasComponentSizeAssertion) {
             val minimumPx = with(testDensity) { 48.dp.toPx() }

@@ -67,6 +67,7 @@ class EventScreenUiTest {
         // Case 2 container, Practice Live hero, and 4 fixture counts
         composeRule.onNodeWithTag("event_case2_container").assertIsDisplayed()
         composeRule.onNodeWithTag("practice_live_hero_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("event_create_button").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("All (4)").assertIsDisplayed()
         composeRule.onNodeWithText("Upcoming (2)").assertIsDisplayed()
         composeRule.onNodeWithText("Live (1)").assertIsDisplayed()
