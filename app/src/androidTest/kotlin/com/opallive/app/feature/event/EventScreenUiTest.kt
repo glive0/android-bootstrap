@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.ComposeNavigator
@@ -66,9 +67,11 @@ class EventScreenUiTest {
         // Case 2 container, Practice Live hero, and 4 fixture counts
         composeRule.onNodeWithTag("event_case2_container").assertIsDisplayed()
         composeRule.onNodeWithTag("practice_live_hero_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("event_create_button").assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithText("All (4)").assertIsDisplayed()
         composeRule.onNodeWithText("Upcoming (2)").assertIsDisplayed()
         composeRule.onNodeWithText("Live (1)").assertIsDisplayed()
+        composeRule.onNodeWithTag("filter_chip_PAST").performScrollTo()
         composeRule.onNodeWithText("Past (1)").assertIsDisplayed()
 
         // Filter to Past (1) and verify Q3 Town Hall + placeholder thumbnail description
@@ -134,6 +137,7 @@ class EventScreenUiTest {
         composeRule.runOnIdle { viewModel.onSnackbarDismissed() }
 
         // 3. Switch to Case 1 and tap Start Free Test CTA
+        composeRule.onNodeWithTag("filter_chip_CASE_1_EMPTY").performScrollTo()
         composeRule.onNodeWithTag("filter_chip_CASE_1_EMPTY").performClick()
         composeRule.onNodeWithTag("event_case1_container").assertIsDisplayed()
         composeRule.onNodeWithTag("hero_start_free_test_cta").performClick()
@@ -142,8 +146,10 @@ class EventScreenUiTest {
 
         // Also verify Loading and Error Retry preserve EventRoute & zero network calls
         composeRule.runOnIdle { viewModel.onSnackbarDismissed() }
+        composeRule.onNodeWithTag("filter_chip_LOADING").performScrollTo()
         composeRule.onNodeWithTag("filter_chip_LOADING").performClick()
         composeRule.onNodeWithTag("state_feedback_loading").assertIsDisplayed()
+        composeRule.onNodeWithTag("filter_chip_ERROR").performScrollTo()
         composeRule.onNodeWithTag("filter_chip_ERROR").performClick()
         composeRule.onNodeWithTag("state_feedback_retry_button").performClick()
         composeRule.onNodeWithText(DEC09_FUTURE_FEATURE_MESSAGE).assertIsDisplayed()

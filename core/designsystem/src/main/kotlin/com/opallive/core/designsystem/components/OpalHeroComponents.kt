@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -96,9 +97,11 @@ fun OpalGoldCtaButton(
                     indication = null,
                     role = Role.Button,
                     onClick = onClick,
-                ).semantics { contentDescription = text }
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .testTag(testTag),
+                ).padding(horizontal = 20.dp, vertical = 12.dp)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = text
+                    this.testTag = testTag
+                },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OpalSpacing.sm),
     ) {

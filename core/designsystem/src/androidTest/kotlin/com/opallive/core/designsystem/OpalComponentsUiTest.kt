@@ -176,15 +176,17 @@ class OpalComponentsUiTest {
 
     @Test
     fun heroBannerCard_and_practiceLiveHeroCard_renderCtas() {
-        var startClicked = false
-        var practiceClicked = false
+        val startClicked = mutableStateOf(false)
+        val practiceClicked = mutableStateOf(false)
         composeRule.setContent {
             OpalTheme {
-                HeroBannerCard(onStartFreeTestClick = { startClicked = true })
-                PracticeLiveHeroCard(
-                    onPracticeLiveClick = { practiceClicked = true },
-                    isHorizontal = true,
-                )
+                Column {
+                    HeroBannerCard(onStartFreeTestClick = { startClicked.value = true })
+                    PracticeLiveHeroCard(
+                        onPracticeLiveClick = { practiceClicked.value = true },
+                        isHorizontal = true,
+                    )
+                }
             }
         }
 
@@ -197,8 +199,10 @@ class OpalComponentsUiTest {
             .assertHeightIsAtLeast(48.dp)
             .performClick()
 
-        assertTrue(startClicked)
-        assertTrue(practiceClicked)
+        composeRule.runOnIdle {
+            assertTrue(startClicked.value)
+            assertTrue(practiceClicked.value)
+        }
     }
 
     @Test
