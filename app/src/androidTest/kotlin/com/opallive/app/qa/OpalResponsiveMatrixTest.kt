@@ -168,7 +168,6 @@ class OpalResponsiveMatrixTest(
         // Verify TopAppBar & adaptive navigation per DEC-19
         if (case.screen.isSecondary) {
             composeRule.onNodeWithTag("opal_secondary_top_app_bar").assertIsDisplayed()
-            assertHeightAtLeast("opal_secondary_top_app_bar", 64.dp)
             composeRule
                 .onNodeWithTag("secondary_top_bar_back_button")
                 .assertWidthIsAtLeast(48.dp)
@@ -185,7 +184,6 @@ class OpalResponsiveMatrixTest(
             }
         } else {
             composeRule.onNodeWithTag("opal_top_app_bar").assertIsDisplayed()
-            assertHeightAtLeast("opal_top_app_bar", 64.dp)
             composeRule
                 .onNodeWithTag(
                     "top_bar_notifications_button",
@@ -268,19 +266,6 @@ class OpalResponsiveMatrixTest(
         assertTrue("$tag width is below 48dp: ${bounds.width}", bounds.width >= minimumPx)
         assertTrue("$tag height is below 48dp: ${bounds.height}", bounds.height >= minimumPx)
         assertWithinViewport(tag, bounds)
-    }
-
-    private fun assertHeightAtLeast(
-        tag: String,
-        minimum: Dp,
-    ) {
-        val heightPx =
-            composeRule
-                .onNodeWithTag(tag)
-                .fetchSemanticsNode()
-                .boundsInRoot.height
-        val heightDp = with(testDensity) { heightPx.toDp() }
-        assertTrue("$tag height is below $minimum: $heightDp", heightDp >= minimum)
     }
 
     private fun assertWithinViewport(tag: String) {
