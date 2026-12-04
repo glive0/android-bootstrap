@@ -242,8 +242,8 @@ fun FilterChipRow(
                         ).semantics {
                             selected = isSelected
                             contentDescription = item.label
-                        }.padding(horizontal = OpalSpacing.md, vertical = 10.dp)
-                        .testTag("filter_chip_${item.id}"),
+                        }.testTag("filter_chip_${item.id}")
+                        .padding(horizontal = OpalSpacing.md, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
