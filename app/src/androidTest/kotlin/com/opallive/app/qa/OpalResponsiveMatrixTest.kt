@@ -14,10 +14,13 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -230,10 +233,16 @@ class OpalResponsiveMatrixTest(
                     .performSemanticsAction(SemanticsActions.RequestFocus)
                     .assertIsFocused()
                 composeRule
+                    .onNodeWithTag("event_list")
+                    .performScrollToNode(hasTestTag("status_badge_live"))
+                composeRule
                     .onNodeWithTag("status_badge_live")
                     .assertIsDisplayed()
                     .assert(hasContentDescription("Live event"))
-                composeRule.onNodeWithTag("event_card_overflow_button").performScrollTo()
+                composeRule
+                    .onNodeWithTag("event_list")
+                    .performScrollToNode(hasTestTag("event_card_overflow_button"))
+                composeRule.onAllNodesWithTag("event_card_overflow_button").get(0).performScrollTo()
                 assertTouchTarget("event_card_overflow_button")
             }
             MatrixScreen.LIBRARY -> composeRule.onNodeWithTag("library_empty_icon").assertIsDisplayed()
@@ -244,7 +253,13 @@ class OpalResponsiveMatrixTest(
     }
 
     private fun assertTouchTarget(tag: String) {
-        val node = composeRule.onNodeWithTag(tag).assert(hasClickAction()).fetchSemanticsNode()
+        val target =
+            composeRule
+                .onNodeWithTag(tag)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assert(hasClickAction())
+        val node = target.fetchSemanticsNode()
         val bounds = node.boundsInRoot
         val minimumPx = with(composeRule.density) { 48.dp.toPx() }
         assertTrue("$tag width is below 48dp: ${bounds.width}", bounds.width >= minimumPx)

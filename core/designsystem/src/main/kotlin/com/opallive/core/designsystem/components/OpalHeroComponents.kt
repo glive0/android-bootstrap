@@ -97,8 +97,8 @@ fun OpalGoldCtaButton(
                     role = Role.Button,
                     onClick = onClick,
                 ).semantics { contentDescription = text }
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .testTag(testTag),
+                .testTag(testTag)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OpalSpacing.sm),
     ) {
