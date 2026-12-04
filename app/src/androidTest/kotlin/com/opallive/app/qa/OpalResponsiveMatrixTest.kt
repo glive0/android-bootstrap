@@ -1,12 +1,11 @@
 package com.opallive.app.qa
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,16 +13,15 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.opallive.app.feature.event.EventScreen
@@ -77,6 +75,7 @@ class OpalResponsiveMatrixTest(
 ) {
     @get:Rule
     val composeRule = createComposeRule()
+    private lateinit var testDensity: Density
 
     @Test
     fun renderMatrixCase_verifiesShellNavigationTargetsAndContent() {
@@ -84,12 +83,15 @@ class OpalResponsiveMatrixTest(
         val case2Counts = EventFilter.entries.associateWith { f -> case2Events.count { f.matches(it.status) } }
 
         composeRule.setContent {
-            val baseDensity = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(baseDensity.density, fontScale = case.fontScale),
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.WindowSize(DpSize(case.widthDp, case.heightDp)),
             ) {
-                OpalTheme(darkTheme = case.darkTheme) {
-                    Box(modifier = Modifier.size(width = case.widthDp, height = case.heightDp)) {
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(baseDensity.density, fontScale = case.fontScale),
+                ) {
+                    testDensity = LocalDensity.current
+                    OpalTheme(darkTheme = case.darkTheme) {
                         OpalAppShell(
                             windowSizeOverride = case.windowSize,
                             libraryContent = { LibraryScreen() },
@@ -233,16 +235,11 @@ class OpalResponsiveMatrixTest(
                     .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus))
                     .performSemanticsAction(SemanticsActions.RequestFocus)
                     .assertIsFocused()
-                composeRule
-                    .onNodeWithTag("event_list")
-                    .performScrollToNode(hasTestTag("status_badge_live"))
+                composeRule.onNodeWithTag("status_badge_live").performScrollTo()
                 composeRule
                     .onNodeWithTag("status_badge_live")
                     .assertIsDisplayed()
                     .assert(hasContentDescription("Live event"))
-                composeRule
-                    .onNodeWithTag("event_list")
-                    .performScrollToNode(hasTestTag("event_card_overflow_button"))
                 composeRule.onAllNodesWithTag("event_card_overflow_button").get(0).performScrollTo()
                 assertTouchTarget("event_card_overflow_button")
             }
@@ -255,22 +252,32 @@ class OpalResponsiveMatrixTest(
 
     private fun assertTouchTarget(tag: String) {
         val target =
-            composeRule
-                .onNodeWithTag(tag)
-                .assertIsDisplayed()
+            (
+                if (tag == "event_card_overflow_button") {
+                    composeRule.onAllNodesWithTag(tag).get(0)
+                } else {
+                    composeRule.onNodeWithTag(tag)
+                }
+            ).assertIsDisplayed()
                 .assert(hasClickAction())
         val node = target.fetchSemanticsNode()
         val bounds = node.boundsInRoot
-        val minimumPx = with(composeRule.density) { 48.dp.toPx() }
+        val minimumPx = with(testDensity) { 48.dp.toPx() }
         assertTrue("$tag width is below 48dp: ${bounds.width}", bounds.width >= minimumPx)
         assertTrue("$tag height is below 48dp: ${bounds.height}", bounds.height >= minimumPx)
-        assertWithinViewport(tag)
+        assertWithinViewport(tag, bounds)
     }
 
     private fun assertWithinViewport(tag: String) {
-        val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-        val widthPx = with(composeRule.density) { case.widthDp.toPx() }
-        val heightPx = with(composeRule.density) { case.heightDp.toPx() }
+        assertWithinViewport(tag, composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot)
+    }
+
+    private fun assertWithinViewport(
+        tag: String,
+        bounds: androidx.compose.ui.geometry.Rect,
+    ) {
+        val widthPx = with(testDensity) { case.widthDp.toPx() }
+        val heightPx = with(testDensity) { case.heightDp.toPx() }
         assertTrue("$tag is clipped on the left", bounds.left >= 0f)
         assertTrue("$tag is clipped on the top", bounds.top >= 0f)
         assertTrue("$tag is clipped on the right: ${bounds.right} > $widthPx", bounds.right <= widthPx)
@@ -295,7 +302,7 @@ class OpalResponsiveMatrixTest(
         val second = composeRule.onNodeWithTag(secondTag).fetchSemanticsNode().boundsInRoot
         val horizontalGap = maxOf(second.left - first.right, first.left - second.right)
         val verticalGap = maxOf(second.top - first.bottom, first.top - second.bottom)
-        val minimumPx = with(composeRule.density) { minimum.toPx() }
+        val minimumPx = with(testDensity) { minimum.toPx() }
         assertTrue(
             "$firstTag and $secondTag have less than $minimum dp clearance",
             horizontalGap >= minimumPx || verticalGap >= minimumPx,

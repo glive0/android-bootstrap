@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -239,11 +240,11 @@ fun FilterChipRow(
                             enabled = item.enabled,
                             role = Role.Tab,
                             onClick = { onSelect(item.id) },
-                        ).semantics {
+                        ).semantics(mergeDescendants = true) {
                             selected = isSelected
                             contentDescription = item.label
-                        }.testTag("filter_chip_${item.id}")
-                        .padding(horizontal = OpalSpacing.md, vertical = 10.dp),
+                            testTag = "filter_chip_${item.id}"
+                        }.padding(horizontal = OpalSpacing.md, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
