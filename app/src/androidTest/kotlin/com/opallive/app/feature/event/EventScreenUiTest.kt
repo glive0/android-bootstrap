@@ -8,14 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.ComposeNavigator
@@ -72,7 +70,7 @@ class EventScreenUiTest {
         composeRule.onNodeWithText("All (4)").assertIsDisplayed()
         composeRule.onNodeWithText("Upcoming (2)").assertIsDisplayed()
         composeRule.onNodeWithText("Live (1)").assertIsDisplayed()
-        composeRule.onAllNodesWithTag("filter_chip_row").get(1).performScrollToNode(hasText("Past (1)"))
+        composeRule.onNodeWithTag("filter_chip_PAST").performScrollTo()
         composeRule.onNodeWithText("Past (1)").assertIsDisplayed()
 
         // Filter to Past (1) and verify Q3 Town Hall + placeholder thumbnail description
@@ -83,7 +81,7 @@ class EventScreenUiTest {
         composeRule.onNodeWithText("Tech Summit 2026").assertDoesNotExist()
 
         // Tap overflow menu -> View Event Details triggers DEC-09 Snackbar with zero network calls
-        composeRule.onAllNodesWithTag("event_card_overflow_button").get(0).performClick()
+        composeRule.onNodeWithTag("event_card_overflow_button").performClick()
         composeRule.onNodeWithTag("event_overflow_item_view_details").performClick()
         composeRule.onNodeWithTag("opal_snackbar").assertIsDisplayed()
         composeRule.onNodeWithText(DEC09_FUTURE_FEATURE_MESSAGE).assertIsDisplayed()
@@ -138,10 +136,7 @@ class EventScreenUiTest {
         composeRule.runOnIdle { viewModel.onSnackbarDismissed() }
 
         // 3. Switch to Case 1 and tap Start Free Test CTA
-        composeRule
-            .onAllNodesWithTag("filter_chip_row")
-            .get(0)
-            .performScrollToNode(hasText("Case 1 (Empty)"))
+        composeRule.onNodeWithTag("filter_chip_CASE_1_EMPTY").performScrollTo()
         composeRule.onNodeWithTag("filter_chip_CASE_1_EMPTY").performClick()
         composeRule.onNodeWithTag("event_case1_container").assertIsDisplayed()
         composeRule.onNodeWithTag("hero_start_free_test_cta").performClick()
@@ -150,16 +145,10 @@ class EventScreenUiTest {
 
         // Also verify Loading and Error Retry preserve EventRoute & zero network calls
         composeRule.runOnIdle { viewModel.onSnackbarDismissed() }
-        composeRule
-            .onAllNodesWithTag("filter_chip_row")
-            .get(0)
-            .performScrollToNode(hasText("Loading"))
+        composeRule.onNodeWithTag("filter_chip_LOADING").performScrollTo()
         composeRule.onNodeWithTag("filter_chip_LOADING").performClick()
         composeRule.onNodeWithTag("state_feedback_loading").assertIsDisplayed()
-        composeRule
-            .onAllNodesWithTag("filter_chip_row")
-            .get(0)
-            .performScrollToNode(hasText("Error"))
+        composeRule.onNodeWithTag("filter_chip_ERROR").performScrollTo()
         composeRule.onNodeWithTag("filter_chip_ERROR").performClick()
         composeRule.onNodeWithTag("state_feedback_retry_button").performClick()
         composeRule.onNodeWithText(DEC09_FUTURE_FEATURE_MESSAGE).assertIsDisplayed()
