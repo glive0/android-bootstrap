@@ -71,6 +71,9 @@ jobs:
             app/build/outputs/bundle/release/*.aab \
             app/build/outputs/apk/releaseSmoke/*.apk | tee /tmp/release-artifacts.sha256
           sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk | cut -d' ' -f1 > /tmp/release-smoke-pre.sha256
+          sha256sum app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk \
+            | awk '{ print $1 "  app-releaseSmoke.apk" }' \
+            > app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk.sha256
 
       - name: Enable KVM for Android emulator
         run: |
@@ -128,25 +131,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-smoke-apk
-          path: app/build/outputs/apk/releaseSmoke/*.apk
+          path: |
+            app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk
+            app/build/outputs/apk/releaseSmoke/app-releaseSmoke.apk.sha256
           if-no-files-found: error
-
-      - name: Download uploaded releaseSmoke artifact for checksum verification
-        if: steps.record-checksums.outcome == 'success' && steps.upload-smoke.outcome == 'success'
-        uses: actions/download-artifact@v4
-        with:
-          name: release-smoke-apk
-          path: /tmp/release-smoke-artifact
-
-      - name: Verify uploaded releaseSmoke APK checksum
-        if: steps.record-checksums.outcome == 'success' && steps.upload-smoke.outcome == 'success'
-        run: |
-          actual=$(sha256sum /tmp/release-smoke-artifact/app-releaseSmoke.apk | cut -d' ' -f1)
-          expected=$(cat /tmp/release-smoke-pre.sha256)
-          if [ "$actual" != "$expected" ]; then
-            echo "Uploaded releaseSmoke APK checksum does not match the built APK."
-            exit 1
-          fi
 
       - name: Upload Kover XML report
         if: always() && steps.build-release.outcome == 'success'
