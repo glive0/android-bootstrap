@@ -180,11 +180,13 @@ class OpalComponentsUiTest {
         val practiceClicked = mutableStateOf(false)
         composeRule.setContent {
             OpalTheme {
-                HeroBannerCard(onStartFreeTestClick = { startClicked.value = true })
-                PracticeLiveHeroCard(
-                    onPracticeLiveClick = { practiceClicked.value = true },
-                    isHorizontal = true,
-                )
+                Column {
+                    HeroBannerCard(onStartFreeTestClick = { startClicked.value = true })
+                    PracticeLiveHeroCard(
+                        onPracticeLiveClick = { practiceClicked.value = true },
+                        isHorizontal = true,
+                    )
+                }
             }
         }
 
