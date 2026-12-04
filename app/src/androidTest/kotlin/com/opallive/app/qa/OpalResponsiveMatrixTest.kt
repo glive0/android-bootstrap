@@ -219,6 +219,7 @@ class OpalResponsiveMatrixTest(
         when (case.screen) {
             MatrixScreen.EVENT_CASE_1 -> {
                 assertTouchTarget("event_create_button")
+                composeRule.onNodeWithTag("hero_start_free_test_cta").performScrollTo().assertIsDisplayed()
                 assertTouchTarget("hero_start_free_test_cta")
                 assertNoOverlap("event_create_button", "hero_start_free_test_cta")
             }
@@ -256,7 +257,6 @@ class OpalResponsiveMatrixTest(
         val target =
             composeRule
                 .onNodeWithTag(tag)
-                .performScrollTo()
                 .assertIsDisplayed()
                 .assert(hasClickAction())
         val node = target.fetchSemanticsNode()
